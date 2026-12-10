@@ -32,7 +32,10 @@ export async function speak(text: string): Promise<Buffer> {
   if (!response.ok) {
     const detail = await response.text();
     console.error(`Voice service ${response.status}: ${detail.slice(0, 300)}`);
-    const needsPaid = response.status === 402 || /paid_plan|payment_required|library voice/i.test(detail);
+    // A free key fails three ways: a library voice (402), the paid-plan rule
+    // (402), and a spent monthly character allowance (401, "quota_exceeded").
+    const needsPaid =
+      response.status === 402 || /paid_plan|payment_required|library voice|quota|character_limit|exceeded/i.test(detail);
     const error = new Error(
       needsPaid
         ? "The voice is off right now. Her words still show in the conversation box."
