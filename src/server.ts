@@ -5,7 +5,14 @@ import { readFile } from "node:fs/promises";
 import { join } from "node:path";
 import { loadProfile, systemPrompt, delegationInstructions } from "./persona.ts";
 import { toolDefs, runTool } from "./tools.ts";
-import { snapshot, startConversation, logMessage, closeDb } from "./db.ts";
+import {
+  snapshot,
+  startConversation,
+  logMessage,
+  closeDb,
+  conversationMatches,
+  conversationKey,
+} from "./db.ts";
 import {
   inbox,
   lists,
@@ -22,6 +29,7 @@ import {
   updateFollowup,
   deleteFollowup,
   restoreRow,
+  purgeRow,
   markRead,
   checkPasscode,
   loginAllowed,
@@ -73,6 +81,7 @@ const LIMITS: Record<string, number> = {
   "/api/chat": 30,
   "/api/match": 20,
   "/api/nuance-token": 10,
+  "/api/simli-token": 10,
   "/api/voice": 60,
   "/api/tools": 60,
 };
@@ -164,7 +173,13 @@ async function readJson(req: IncomingMessage): Promise<Record<string, unknown>> 
     chunks.push(chunk as Buffer);
   }
   if (!chunks.length) return {};
-  return JSON.parse(Buffer.concat(chunks).toString("utf8")) as Record<string, unknown>;
+  try {
+    return JSON.parse(Buffer.concat(chunks).toString("utf8")) as Record<string, unknown>;
+  } catch {
+    const error = new Error("The body is not valid JSON.") as Error & { status: number };
+    error.status = 400;
+    throw error;
+  }
 }
 
 /** Asks Nuance for a single-use session token that carries the prompt and tools. */
@@ -285,11 +300,19 @@ const server = createServer(async (req, res) => {
         return;
       }
 
-      if (conversationId === null) conversationId = startConversation("free");
-      logMessage(conversationId, "user", history[history.length - 1].content);
-      const { reply, used } = await answer(history, conversationId);
-      console.log(`free chat: tools ${used.length ? used.join(", ") : "none"}`);
-      sendJson(res, 200, { reply, conversation_id: conversationId });
+      // The browser sends back the id and the secret it was given, so one
+      // visitor writes one conversation. Without both, this turn starts a new one.
+      const asked = Number(body.conversation_id ?? 0);
+      const chatKey = String(body.conversation_key ?? "");
+      const chatId = conversationMatches(asked, chatKey) ? asked : startConversation("free");
+      logMessage(chatId, "user", history[history.length - 1].content);
+      const { reply, used } = await answer(history, chatId);
+      console.log(`free chat ${chatId}: tools ${used.length ? used.join(", ") : "none"}`);
+      sendJson(res, 200, {
+        reply,
+        conversation_id: chatId,
+        conversation_key: conversationKey(chatId),
+      });
       return;
     }
 
@@ -465,6 +488,22 @@ const server = createServer(async (req, res) => {
       return;
     }
 
+    if (req.method === "POST" && url.pathname === "/api/hq/purge") {
+      if (!requireHq(req, res)) return;
+      const body = await readJson(req);
+      const id = Number(body.id ?? 0);
+      const kind = String(body.kind ?? "");
+      if (!Number.isInteger(id) || id <= 0) {
+        sendJson(res, 400, { error: { message: "id is required" } });
+        return;
+      }
+      backupNow(`purge ${kind}`);
+      const changed = purgeRow(kind, id);
+      console.log(`hq: purge ${kind} ${id} (${changed})`);
+      sendJson(res, changed ? 200 : 404, { ok: changed, changed });
+      return;
+    }
+
     // One editor for each list: PATCH changes the row, DELETE removes it.
     const editRoutes: Record<string, { update: (id: number, patch: Record<string, unknown>) => boolean; remove: (id: number) => boolean }> = {
       "/api/hq/lead": { update: updateLead, remove: deleteLead },
@@ -482,6 +521,8 @@ const server = createServer(async (req, res) => {
         return;
       }
       if (req.method === "DELETE") {
+        // A copy first, so even a wrong delete is one file away from return.
+        backupNow(`delete ${url.pathname.replace("/api/hq/", "")}`);
         const removed = editRoute.remove(id);
         console.log(`hq: deleted ${url.pathname} ${id} (${removed})`);
         sendJson(res, 200, { ok: true, changed: removed });
@@ -561,9 +602,12 @@ const server = createServer(async (req, res) => {
 
     res.writeHead(404, { "Content-Type": "text/plain" }).end("Not found");
   } catch (error) {
-    console.error(error);
     const known = error as Error & { status?: number; code?: string; renewsAt?: string };
-    sendJson(res, known.status ?? 502, {
+    const status = known.status ?? 502;
+    // A caller's bad request is not a server fault: keep the log short for it.
+    if (status >= 500) console.error(error);
+    else console.warn(`${status}: ${known.message}`);
+    sendJson(res, status, {
       error: {
         message: String(known.message ?? error),
         code: known.code ?? null,

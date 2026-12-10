@@ -1,5 +1,6 @@
 // db.ts: the local database. One SQLite file, no server, no account.
 import { DatabaseSync } from "node:sqlite";
+import { timingSafeEqual, randomBytes } from "node:crypto";
 import { mkdirSync } from "node:fs";
 import { dirname, join } from "node:path";
 
@@ -93,6 +94,8 @@ function addColumn(table: string, column: string, ddl: string): void {
 addColumn("conversations", "starred", "starred INTEGER NOT NULL DEFAULT 0");
 addColumn("conversations", "archived", "archived INTEGER NOT NULL DEFAULT 0");
 addColumn("conversations", "deleted_at", "deleted_at TEXT");
+// A secret for each chat, so one visitor cannot write into another's history.
+addColumn("conversations", "session_key", "session_key TEXT");
 addColumn("call_notes", "done", "done INTEGER NOT NULL DEFAULT 0");
 
 // A delete in HQ only marks the row, so the owner can put it back.
@@ -119,9 +122,25 @@ export function logMessage(
 
 export function startConversation(channel = "web"): number {
   const info = db
-    .prepare(`INSERT INTO conversations (channel, started_at) VALUES (?, ?)`)
-    .run(channel, nowIso());
+    .prepare(`INSERT INTO conversations (channel, started_at, session_key) VALUES (?, ?, ?)`)
+    .run(channel, nowIso(), randomBytes(16).toString("hex"));
   return Number(info.lastInsertRowid);
+}
+
+/** The secret for one conversation, or null when it is gone. */
+export function conversationKey(id: number): string | null {
+  const row = db
+    .prepare(`SELECT session_key FROM conversations WHERE id = ? AND deleted_at IS NULL`)
+    .get(id) as { session_key?: string | null } | undefined;
+  return row?.session_key ?? null;
+}
+
+/** True only when the id and its secret belong together. */
+export function conversationMatches(id: number, key: string): boolean {
+  if (!Number.isInteger(id) || id <= 0 || !key) return false;
+  const stored = conversationKey(id);
+  if (!stored || stored.length !== key.length) return false;
+  return timingSafeEqual(Buffer.from(stored), Buffer.from(key));
 }
 
 export function snapshot() {

@@ -40,7 +40,8 @@ export function backupNow(reason: string): string | null {
       console.warn(`backup skipped: only ${Math.round(free / 1_000_000)} MB free`);
       return null;
     }
-    const stamp = new Date().toISOString().replace(/[:.]/g, "-").replace("T", "_").slice(0, 19);
+    // Milliseconds in the name, so two deletes in one second both keep a copy.
+    const stamp = new Date().toISOString().replace(/[:.]/g, "-").replace("T", "_").slice(0, 23);
     const file = join(dir, `app-${stamp}.db`);
     if (existsSync(file)) return file;
     db.exec(`VACUUM INTO '${file.replace(/'/g, "''")}'`);

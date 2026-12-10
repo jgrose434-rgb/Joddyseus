@@ -412,8 +412,23 @@ export function markRead(id: number): void {
 /** Marks one reminder done, so it leaves the open list. */
 export function completeFollowup(id: number): boolean {
   const info = db
-    .prepare(`UPDATE followups SET done = 1 WHERE id = ? AND done = 0`)
+    .prepare(`UPDATE followups SET done = 1 WHERE id = ? AND done = 0 AND deleted_at IS NULL`)
     .run(id);
+  return Number(info.changes ?? 0) > 0;
+}
+
+const TABLES: Record<string, string> = {
+  lead: "leads",
+  booking: "interviews",
+  message: "call_notes",
+  followup: "followups",
+};
+
+/** Remove one deleted row for good. A copy of the file is taken first. */
+export function purgeRow(kind: string, id: number): boolean {
+  const table = TABLES[kind];
+  if (!table) return false;
+  const info = db.prepare(`DELETE FROM ${table} WHERE id = ? AND deleted_at IS NOT NULL`).run(id);
   return Number(info.changes ?? 0) > 0;
 }
 
@@ -455,7 +470,9 @@ export function updateLead(id: number, patch: Record<string, unknown>): boolean 
   }
   if (!sets.length) return false;
   put("updated_at", nowIso());
-  const info = db.prepare(`UPDATE leads SET ${sets.join(", ")} WHERE id = ?`).run(...values, id);
+  const info = db
+    .prepare(`UPDATE leads SET ${sets.join(", ")} WHERE id = ? AND deleted_at IS NULL`)
+    .run(...values, id);
   return Number(info.changes ?? 0) > 0;
 }
 
@@ -496,7 +513,9 @@ export function updateBooking(id: number, patch: Record<string, unknown>): boole
     put("status", status);
   }
   if (!sets.length) return false;
-  const info = db.prepare(`UPDATE interviews SET ${sets.join(", ")} WHERE id = ?`).run(...values, id);
+  const info = db
+    .prepare(`UPDATE interviews SET ${sets.join(", ")} WHERE id = ? AND deleted_at IS NULL`)
+    .run(...values, id);
   return Number(info.changes ?? 0) > 0;
 }
 
@@ -531,7 +550,9 @@ export function updateMessage(id: number, patch: Record<string, unknown>): boole
   }
   if ("done" in patch) put("done", patch.done ? 1 : 0);
   if (!sets.length) return false;
-  const info = db.prepare(`UPDATE call_notes SET ${sets.join(", ")} WHERE id = ?`).run(...values, id);
+  const info = db
+    .prepare(`UPDATE call_notes SET ${sets.join(", ")} WHERE id = ? AND deleted_at IS NULL`)
+    .run(...values, id);
   return Number(info.changes ?? 0) > 0;
 }
 
@@ -559,7 +580,9 @@ export function updateFollowup(id: number, patch: Record<string, unknown>): bool
   if ("note" in patch) put("note", text(patch.note, 2000) || null);
   if ("done" in patch) put("done", patch.done ? 1 : 0);
   if (!sets.length) return false;
-  const info = db.prepare(`UPDATE followups SET ${sets.join(", ")} WHERE id = ?`).run(...values, id);
+  const info = db
+    .prepare(`UPDATE followups SET ${sets.join(", ")} WHERE id = ? AND deleted_at IS NULL`)
+    .run(...values, id);
   return Number(info.changes ?? 0) > 0;
 }
 
@@ -572,13 +595,7 @@ export function deleteFollowup(id: number): boolean {
 
 /** Put a deleted row back in its list. */
 export function restoreRow(kind: string, id: number): boolean {
-  const tables: Record<string, string> = {
-    lead: "leads",
-    booking: "interviews",
-    message: "call_notes",
-    followup: "followups",
-  };
-  const table = tables[kind];
+  const table = TABLES[kind];
   if (!table) return false;
   const info = db
     .prepare(`UPDATE ${table} SET deleted_at = NULL WHERE id = ? AND deleted_at IS NOT NULL`)

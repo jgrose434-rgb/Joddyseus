@@ -190,8 +190,12 @@ export function runTool(name: string, args: Args, conversationId: number | null)
       const role = str(args, "role_title");
       if (!company || !role) return fail("company and role_title are required");
 
+      // A deleted lead stays deleted. A new call makes a new row.
       const existing = db
-        .prepare(`SELECT id FROM leads WHERE lower(company) = lower(?) AND lower(role_title) = lower(?)`)
+        .prepare(
+          `SELECT id FROM leads
+           WHERE lower(company) = lower(?) AND lower(role_title) = lower(?) AND deleted_at IS NULL`,
+        )
         .get(company, role) as { id: number } | undefined;
 
       const stamp = nowIso();

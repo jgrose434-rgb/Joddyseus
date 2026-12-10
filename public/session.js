@@ -48,6 +48,10 @@ export function micProblem(outcome) {
 export function createChat({ write, status, reply }) {
   const history = [];
   let busy = false;
+  // One visitor keeps one conversation on the server, so the inbox stays clean.
+  // The secret proves the conversation belongs to this visitor.
+  let conversationId = null;
+  let conversationKey = "";
 
   async function ask(text) {
     const clean = String(text ?? "").trim();
@@ -60,7 +64,11 @@ export function createChat({ write, status, reply }) {
       const response = await fetch("/api/chat", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ messages: history.slice(-12) }),
+        body: JSON.stringify({
+          messages: history.slice(-12),
+          conversation_id: conversationId,
+          conversation_key: conversationKey,
+        }),
       });
       let data = {};
       try {
@@ -70,6 +78,10 @@ export function createChat({ write, status, reply }) {
       }
       if (!response.ok) {
         throw new Error(data.error?.message ?? `The server answered ${response.status}.`);
+      }
+      if (Number.isInteger(data.conversation_id)) {
+        conversationId = data.conversation_id;
+        conversationKey = String(data.conversation_key ?? "");
       }
       const answer = String(data.reply ?? "").trim() || "Sorry, I did not get an answer.";
       history.push({ role: "assistant", content: answer });

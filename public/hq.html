@@ -1103,7 +1103,7 @@
         boardKicker.textContent = deleted ? "Leads you deleted" : "What Sonia saved";
         boardTitle.textContent = deleted ? "Deleted leads" : "Leads";
         boardNote.textContent = deleted
-          ? `${data.leads.length} deleted. Restore one to put it back.`
+          ? `${data.leads.length} deleted. Restore one, or delete it for good.`
           : `${data.leads.length} ${data.leads.length === 1 ? "company" : "companies"} from calls and chats.`;
         boardBody.innerHTML = table(
           [
@@ -1123,7 +1123,7 @@
             `<td class="dim col-quiet">${escapeHtml(lead.source || "—")}</td>`,
             `<td class="dim nowrap col-quiet">${escapeHtml(shortTime(lead.updated_at))}</td>`,
             deleted
-              ? `<td class="actions"><button type="button" data-restore="lead" data-id="${Number(lead.id)}">Restore</button></td>`
+              ? `<td class="actions"><button type="button" data-restore="lead" data-id="${Number(lead.id)}">Restore</button><button type="button" class="danger" data-purge="lead" data-id="${Number(lead.id)}">Delete forever</button></td>`
               : `<td class="actions"><button type="button" data-edit="lead" data-id="${Number(lead.id)}">Edit</button><button type="button" class="danger" data-remove="lead" data-id="${Number(lead.id)}">Delete</button></td>`,
           ]),
           deleted
@@ -1136,7 +1136,7 @@
         boardKicker.textContent = deleted ? "Bookings you deleted" : "What Sonia booked";
         boardTitle.textContent = deleted ? "Deleted bookings" : "Bookings";
         boardNote.textContent = deleted
-          ? `${data.bookings.length} deleted. Restore one to put it back.`
+          ? `${data.bookings.length} deleted. Restore one, or delete it for good.`
           : `${data.bookings.length} ${data.bookings.length === 1 ? "interview" : "interviews"} in the diary.`;
         boardBody.innerHTML = table(
           [
@@ -1158,7 +1158,7 @@
               `<td class="dim col-quiet">${escapeHtml(item.location || "—")}</td>`,
               `<td><span class="stage-pill${tone}">${escapeHtml(item.status)}</span></td>`,
               deleted
-                ? `<td class="actions"><button type="button" data-restore="booking" data-id="${Number(item.id)}">Restore</button></td>`
+                ? `<td class="actions"><button type="button" data-restore="booking" data-id="${Number(item.id)}">Restore</button><button type="button" class="danger" data-purge="booking" data-id="${Number(item.id)}">Delete forever</button></td>`
                 : `<td class="actions"><button type="button" data-edit="booking" data-id="${Number(item.id)}">Edit</button><button type="button" class="danger" data-remove="booking" data-id="${Number(item.id)}">Delete</button></td>`,
             ];
           }),
@@ -1173,7 +1173,7 @@
         boardTitle.textContent = deleted ? "Deleted messages" : "Messages";
         const open = data.messages.filter((note) => !note.done).length;
         boardNote.textContent = deleted
-          ? `${data.messages.length} deleted. Restore one to put it back.`
+          ? `${data.messages.length} deleted. Restore one, or delete it for good.`
           : open
             ? `${open} ${open === 1 ? "message waits" : "messages wait"} for you.`
             : "Every message is done.";
@@ -1195,7 +1195,7 @@
             `<td><span class="stage-pill${note.urgency === "high" ? " hot" : ""}">${escapeHtml(note.urgency)}</span></td>`,
             `<td class="dim col-quiet">${escapeHtml(note.callback_when || "—")}</td>`,
             deleted
-              ? `<td class="actions"><button type="button" data-restore="message" data-id="${Number(note.id)}">Restore</button></td>`
+              ? `<td class="actions"><button type="button" data-restore="message" data-id="${Number(note.id)}">Restore</button><button type="button" class="danger" data-purge="message" data-id="${Number(note.id)}">Delete forever</button></td>`
               : `<td class="actions"><button type="button" data-edit="message" data-id="${Number(note.id)}">Edit</button><button type="button" class="danger" data-remove="message" data-id="${Number(note.id)}">Delete</button></td>`,
           ]),
           deleted
@@ -1212,7 +1212,7 @@
         boardTitle.textContent = deleted ? "Deleted reminders" : "Follow-ups";
         const total = data.followups.length;
         boardNote.textContent = deleted
-          ? `${total} deleted. Restore one to put it back.`
+          ? `${total} deleted. Restore one, or delete it for good.`
           : total
             ? `${total} ${total === 1 ? "reminder" : "reminders"} open. The soonest comes first.`
             : "No reminders are open.";
@@ -1236,7 +1236,7 @@
               `<td>${escapeHtml(item.role_title || "—")}</td>`,
               `<td class="dim">${escapeHtml(item.note || "—")}</td>`,
               deleted
-                ? `<td class="actions"><button type="button" data-restore="followup" data-id="${Number(item.id)}">Restore</button></td>`
+                ? `<td class="actions"><button type="button" data-restore="followup" data-id="${Number(item.id)}">Restore</button><button type="button" class="danger" data-purge="followup" data-id="${Number(item.id)}">Delete forever</button></td>`
                 : `<td class="actions"><button type="button" data-done="${Number(item.id)}">Done</button><button type="button" data-edit="followup" data-id="${Number(item.id)}">Edit</button><button type="button" class="danger" data-remove="followup" data-id="${Number(item.id)}">Delete</button></td>`,
             ];
           }),
@@ -1497,6 +1497,34 @@
       });
 
       boardBody.addEventListener("click", async (event) => {
+        const purgeButton = event.target.closest("[data-purge]");
+        if (purgeButton) {
+          const kind = purgeButton.dataset.purge;
+          const id = Number(purgeButton.dataset.id);
+          const ok = await askConfirm({
+            title: "Delete this for good?",
+            body: "It leaves the Deleted list and cannot be restored. The server keeps a copy of the whole file first.",
+            ok: "Delete forever",
+          });
+          if (!ok) return;
+          purgeButton.disabled = true;
+          try {
+            await api("/api/hq/purge", {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({ kind, id }),
+            });
+            state.lists = null;
+            await showView(state.view);
+            void loadInbox(true);
+            notify("Deleted for good.");
+          } catch (error) {
+            purgeButton.disabled = false;
+            if (error.message !== "Locked") notify(`That did not work: ${error.message}`);
+          }
+          return;
+        }
+
         const restoreButton = event.target.closest("[data-restore]");
         if (restoreButton) {
           const kind = restoreButton.dataset.restore;
