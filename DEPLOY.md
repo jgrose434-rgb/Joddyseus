@@ -69,6 +69,19 @@ On the host it must live on the disk, not in the container, or every deploy eras
 To move your local messages to the host, copy `data/app.db` to the disk once. Stop the local
 server first, so the file is complete.
 
+## Check the live site
+
+Run the smoke test after every deploy. It takes about ten seconds and calls only free routes.
+
+```
+node scripts/smoke.mjs https://your-site.onrender.com
+HQ_PASSCODE=yourpass node scripts/smoke.mjs https://your-site.onrender.com
+```
+
+It checks the health path, every page, the resume and its PDF, the Fit Check route, Sonia's tools,
+the lock on `/hq`, and `robots.txt`. The second line also checks your passcode. Every check prints
+`PASS` or `FAIL`, and the script exits with 1 if any check fails.
+
 ## What the server does on a host
 
 - It listens on `0.0.0.0` and on the port the host gives it (`PORT`).
