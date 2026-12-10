@@ -5,7 +5,7 @@ import { dirname, join } from "node:path";
 
 // A host mounts a disk at DATA_DIR, so the database survives a deploy.
 const DATA_DIR = process.env.DATA_DIR || join(process.cwd(), "data");
-const DB_PATH = process.env.DB_PATH || join(DATA_DIR, "app.db");
+export const DB_PATH = process.env.DB_PATH || join(DATA_DIR, "app.db");
 mkdirSync(dirname(DB_PATH), { recursive: true });
 
 export const db = new DatabaseSync(DB_PATH);
@@ -80,6 +80,26 @@ db.exec(`
     created_at TEXT NOT NULL
   );
 `);
+
+/** Add a column only when the file is older than the code. */
+function addColumn(table: string, column: string, ddl: string): void {
+  const columns = db.prepare(`PRAGMA table_info(${table})`).all() as { name: string }[];
+  if (!columns.some((item) => item.name === column)) {
+    db.exec(`ALTER TABLE ${table} ADD COLUMN ${ddl}`);
+  }
+}
+
+// The inbox works like mail: star, archive and trash, and a message can be done.
+addColumn("conversations", "starred", "starred INTEGER NOT NULL DEFAULT 0");
+addColumn("conversations", "archived", "archived INTEGER NOT NULL DEFAULT 0");
+addColumn("conversations", "deleted_at", "deleted_at TEXT");
+addColumn("call_notes", "done", "done INTEGER NOT NULL DEFAULT 0");
+
+// A delete in HQ only marks the row, so the owner can put it back.
+addColumn("leads", "deleted_at", "deleted_at TEXT");
+addColumn("interviews", "deleted_at", "deleted_at TEXT");
+addColumn("call_notes", "deleted_at", "deleted_at TEXT");
+addColumn("followups", "deleted_at", "deleted_at TEXT");
 
 export function nowIso(): string {
   return new Date().toISOString();

@@ -10,6 +10,18 @@ import {
   inbox,
   lists,
   conversation,
+  conversationAction,
+  isConversationAction,
+  completeFollowup,
+  updateLead,
+  deleteLead,
+  updateBooking,
+  deleteBooking,
+  updateMessage,
+  deleteMessage,
+  updateFollowup,
+  deleteFollowup,
+  restoreRow,
   markRead,
   checkPasscode,
   loginAllowed,
@@ -27,6 +39,7 @@ import { renderResumePrint, renderWorkRows, renderSummary, renderSkills, renderT
 import { simliToken } from "./simli.ts";
 import { speak } from "./voice.ts";
 import { alertsReady } from "./notify.ts";
+import { backupNow, dailyBackup } from "./backup.ts";
 
 // A host gives the port and needs a public bind. A local run stays on loopback.
 // An empty or zero port means the same as no port: use 3000.
@@ -394,12 +407,95 @@ const server = createServer(async (req, res) => {
       return;
     }
 
+    if (req.method === "POST" && url.pathname === "/api/hq/followup/done") {
+      if (!requireHq(req, res)) return;
+      const body = await readJson(req);
+      const id = Number(body.id ?? 0);
+      if (!Number.isInteger(id) || id <= 0) {
+        sendJson(res, 400, { error: { message: "id is required" } });
+        return;
+      }
+      const changed = completeFollowup(id);
+      console.log(`follow-up ${id} ${changed ? "done" : "not open"}`);
+      sendJson(res, 200, { ok: true, changed });
+      return;
+    }
+
     if (req.method === "POST" && url.pathname === "/api/hq/read") {
       if (!requireHq(req, res)) return;
       const body = await readJson(req);
       const id = Number(body.id ?? 0);
       if (Number.isInteger(id) && id > 0) markRead(id);
       sendJson(res, 200, { ok: true });
+      return;
+    }
+
+    if (req.method === "POST" && url.pathname === "/api/hq/conversations") {
+      if (!requireHq(req, res)) return;
+      const body = await readJson(req);
+      if (!isConversationAction(body.action)) {
+        sendJson(res, 400, { error: { message: "Unknown action." } });
+        return;
+      }
+      const ids = Array.isArray(body.ids) ? body.ids.map((id: unknown) => Number(id)) : [];
+      if (!ids.length) {
+        sendJson(res, 400, { error: { message: "ids is empty" } });
+        return;
+      }
+      // "Delete forever" cannot be undone, so take a copy of the whole file first.
+      if (body.action === "delete") backupNow("delete conversations");
+      const changed = conversationAction(ids, body.action);
+      console.log(`hq: ${body.action} ${changed} conversation(s)`);
+      sendJson(res, 200, { ok: true, changed });
+      return;
+    }
+
+    if (req.method === "POST" && url.pathname === "/api/hq/restore") {
+      if (!requireHq(req, res)) return;
+      const body = await readJson(req);
+      const id = Number(body.id ?? 0);
+      const kind = String(body.kind ?? "");
+      if (!Number.isInteger(id) || id <= 0) {
+        sendJson(res, 400, { error: { message: "id is required" } });
+        return;
+      }
+      const changed = restoreRow(kind, id);
+      console.log(`hq: restore ${kind} ${id} (${changed})`);
+      sendJson(res, changed ? 200 : 404, { ok: changed, changed });
+      return;
+    }
+
+    // One editor for each list: PATCH changes the row, DELETE removes it.
+    const editRoutes: Record<string, { update: (id: number, patch: Record<string, unknown>) => boolean; remove: (id: number) => boolean }> = {
+      "/api/hq/lead": { update: updateLead, remove: deleteLead },
+      "/api/hq/booking": { update: updateBooking, remove: deleteBooking },
+      "/api/hq/message": { update: updateMessage, remove: deleteMessage },
+      "/api/hq/followup": { update: updateFollowup, remove: deleteFollowup },
+    };
+    const editRoute = editRoutes[url.pathname];
+    if (editRoute && (req.method === "PATCH" || req.method === "DELETE")) {
+      if (!requireHq(req, res)) return;
+      const body = req.method === "PATCH" ? await readJson(req) : {};
+      const id = Number(req.method === "PATCH" ? body.id : url.searchParams.get("id"));
+      if (!Number.isInteger(id) || id <= 0) {
+        sendJson(res, 400, { error: { message: "id is required" } });
+        return;
+      }
+      if (req.method === "DELETE") {
+        const removed = editRoute.remove(id);
+        console.log(`hq: deleted ${url.pathname} ${id} (${removed})`);
+        sendJson(res, 200, { ok: true, changed: removed });
+        return;
+      }
+      const patch = { ...body };
+      delete patch.id;
+      const changed = editRoute.update(id, patch);
+      if (!changed) {
+        sendJson(res, 400, { error: { message: "Nothing changed. Check the fields and try again." } });
+        return;
+      }
+      console.log(`hq: edited ${url.pathname} ${id}`);
+      sendJson(res, 200, { ok: true, changed });
       return;
     }
 
@@ -480,6 +576,7 @@ const server = createServer(async (req, res) => {
 server.listen(PORT, HOST, () => {
   console.log(`Receptionist ready on ${HOST}:${PORT}`);
   console.log(`Sonia HQ (private): /hq`);
+  dailyBackup();
   if (!passcodeIsSet()) console.warn("HQ_PASSCODE is missing. The HQ page stays locked.");
   if (!alertsReady()) console.warn("Email alerts are off. Set RESEND_API_KEY and ALERT_TO.");
 });
