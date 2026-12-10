@@ -4,6 +4,7 @@ FROM node:24-slim
 
 WORKDIR /app
 
+# PORT is only a default: a host that sets PORT wins (Render sets 10000).
 ENV NODE_ENV=production \
     PORT=3000 \
     DB_PATH=/var/data/app.db

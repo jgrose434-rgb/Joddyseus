@@ -16,6 +16,9 @@ services:
         value: production
       - key: DB_PATH
         value: /var/data/app.db
+      # Render sits in front of the app, so read the real visitor address.
+      - key: TRUST_PROXY
+        value: "true"
       - key: HQ_PASSCODE
         sync: false
       - key: NUANCE_API_KEY

@@ -39,12 +39,18 @@ if (!API_KEY) {
   console.warn("NUANCE_API_KEY is missing. The pages still load, but Sonia cannot start a call.");
 }
 
-/** The caller's address. Behind a proxy, set TRUST_PROXY=true, or a caller
- *  can invent a new address with each try and skip the rate limits. */
+/** The caller's address. Behind a proxy, set TRUST_PROXY=true, or every
+ *  visitor looks like the proxy and shares one set of limits.
+ *  The proxy writes the address it saw as the last entry, so read the last
+ *  one: a caller can type the first entry, but cannot type the last. */
 function clientAddress(req: IncomingMessage): string {
   if (process.env.TRUST_PROXY === "true") {
-    const forwarded = String(req.headers["x-forwarded-for"] ?? "").split(",")[0].trim();
-    if (forwarded) return forwarded;
+    const forwarded = String(req.headers["x-forwarded-for"] ?? "")
+      .split(",")
+      .map((part) => part.trim())
+      .filter(Boolean);
+    const last = forwarded[forwarded.length - 1];
+    if (last) return last;
   }
   return req.socket.remoteAddress || "unknown";
 }
@@ -59,10 +65,20 @@ const LIMITS: Record<string, number> = {
 };
 const hits = new Map<string, { count: number; reset: number }>();
 
-function tooMany(req: IncomingMessage, limit: number): boolean {
-  const key = `${clientAddress(req)} ${limit}`;
+/** Drop the counters whose minute is over. No blanket clear: that would hand
+ *  every caller a fresh set of limits at the worst moment. */
+function prune(now: number): void {
+  for (const [key, row] of hits) {
+    if (row.reset <= now) hits.delete(key);
+  }
+}
+
+/** Count one call. Each route has its own bucket, so a busy call cannot use up
+ *  the allowance of another. */
+function tooMany(req: IncomingMessage, route: string, limit: number): boolean {
+  const key = `${clientAddress(req)} ${route}`;
   const now = Date.now();
-  if (hits.size > 5000) hits.clear();
+  if (hits.size > 2000) prune(now);
   const row = hits.get(key);
   if (!row || now > row.reset) {
     hits.set(key, { count: 1, reset: now + 60_000 });
@@ -74,6 +90,7 @@ function tooMany(req: IncomingMessage, limit: number): boolean {
 
 /** Add Secure to the HQ cookie when the site runs on HTTPS. */
 function secureFlag(req: IncomingMessage): string {
+  if (process.env.TRUST_PROXY !== "true") return "";
   const proto = String(req.headers["x-forwarded-proto"] ?? "").split(",")[0].trim();
   return proto === "https" ? "; Secure" : "";
 }
@@ -207,7 +224,7 @@ const server = createServer(async (req, res) => {
 
   try {
     const limit = LIMITS[url.pathname];
-    if (req.method === "POST" && limit && tooMany(req, limit)) {
+    if (req.method === "POST" && limit && tooMany(req, url.pathname, limit)) {
       sendJson(res, 429, { error: { message: "Too many requests. Wait a minute and try again." } });
       return;
     }

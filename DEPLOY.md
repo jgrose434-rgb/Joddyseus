@@ -14,7 +14,9 @@ Steps:
 1. Put this folder in a GitHub repository. Keep `.env` and `data/` out of it (`.gitignore` does this).
 2. Check that `profile.json` is in the repository. It holds the facts that Sonia uses.
 3. On Render, choose **New → Blueprint** and pick the repository. Render reads `render.yaml`.
-4. Render asks for the five secret keys. Paste the values from your local `.env`.
+4. Render asks for six secret values: `NUANCE_API_KEY`, `NVIDIA_API_KEY`, `SIMLI_API_KEY`,
+   `ELEVENLABS_API_KEY`, `HQ_PASSCODE` and `RESEND_API_KEY`. Paste them from your local `.env`.
+   Leave `RESEND_API_KEY` empty for now if you have not made the Resend account yet.
 5. Wait for the first build. The link is `https://<service-name>.onrender.com`.
 6. Open `/api/health`. It must say `{"ok":true}`.
 7. Open `/resume.pdf` and `/sonia` to check the two main paths.
@@ -34,7 +36,8 @@ Set these in the host. They are the same names as in `.env.example`.
 | `ELEVENLABS_API_KEY` | Sonia's voice. |
 | `HQ_PASSCODE` | The lock on the private `/hq` inbox. Use a long random value. |
 | `RESEND_API_KEY` | Email alerts for new messages and bookings. Leave it empty to turn alerts off. |
-| `ALERT_TO` | Where the alerts go. Defaults to the email in `profile.json`. |
+| `ALERT_TO` | Where the alerts go. Defaults to the email in `profile.json`. Set for you in `render.yaml`. |
+| `TRUST_PROXY` | Set to `true` on Render. The site then reads the real visitor address, so the limits are per visitor and the `/hq` cookie is marked `Secure`. |
 
 Optional: `NUANCE_API_URL`, `NVIDIA_MODEL`, `NVIDIA_API_URL`, `NVIDIA_THINKING`, `SIMLI_FACE_ID`,
 `SIMLI_MAX_SECONDS`, `ELEVENLABS_VOICE_ID`, `ELEVENLABS_MODEL`. Each one has a working default.
@@ -69,7 +72,9 @@ server first, so the file is complete.
 ## What the server does on a host
 
 - It listens on `0.0.0.0` and on the port the host gives it (`PORT`).
-- It marks the `/hq` cookie `Secure` when the request comes over HTTPS.
-- It limits each visitor to a small number of calls a minute, so a bot cannot burn your keys.
+- It marks the `/hq` cookie `Secure` when the request comes over HTTPS and `TRUST_PROXY=true`.
+- It limits each visitor on each paid route to a small number of calls a minute, so a bot cannot
+  burn your keys: 10 a minute for a Sonia call, 20 for the Fit Check, 30 for the text chat.
+  The limit counts the address the host's proxy saw, so a caller cannot invent a new address.
 - It closes the database cleanly when the host sends `SIGTERM`.
 - It starts even when `NUANCE_API_KEY` is missing. The pages load, and Sonia says she is not set up.
