@@ -397,6 +397,7 @@
         <button class="tab" role="tab" type="button" data-view="leads" aria-selected="false">Leads <b id="tab-leads">0</b></button>
         <button class="tab" role="tab" type="button" data-view="bookings" aria-selected="false">Bookings <b id="tab-bookings">0</b></button>
         <button class="tab" role="tab" type="button" data-view="messages" aria-selected="false">Messages <b id="tab-messages">0</b></button>
+        <button class="tab" role="tab" type="button" data-view="followups" aria-selected="false">Follow-ups <b id="tab-followups">0</b></button>
       </nav>
 
       <div class="shell" id="shell">
@@ -598,6 +599,7 @@
         document.querySelector("#tab-leads").textContent = payload.counts.leads;
         document.querySelector("#tab-bookings").textContent = payload.counts.interviews;
         document.querySelector("#tab-messages").textContent = payload.counts.notes;
+        document.querySelector("#tab-followups").textContent = payload.counts.followups;
         unreadElement.textContent = payload.unread ? `${payload.unread} new` : "All read";
       }
 
@@ -610,9 +612,9 @@
         closed: "Closed",
       };
 
-      function table(headers, rows) {
+      function table(headers, rows, emptyText = "Nothing here yet. Sonia adds rows when she saves one.") {
         if (!rows.length) {
-          return '<p class="board-empty">Nothing here yet. Sonia adds rows when she saves one.</p>';
+          return `<p class="board-empty">${escapeHtml(emptyText)}</p>`;
         }
         return `<table>
           <thead><tr>${headers
@@ -692,6 +694,37 @@
         );
       }
 
+      function renderFollowups(data) {
+        boardKicker.textContent = "What Sonia will remind you about";
+        boardTitle.textContent = "Follow-ups";
+        const total = data.followups.length;
+        boardNote.textContent = total
+          ? `${total} ${total === 1 ? "reminder" : "reminders"} open. The soonest comes first.`
+          : "No reminders are open.";
+        const now = Date.now();
+        boardBody.innerHTML = table(
+          [
+            { label: "Due" },
+            { label: "Company" },
+            { label: "Role" },
+            { label: "Reminder" },
+          ],
+          data.followups.map((item) => {
+            const at = new Date(item.due_at);
+            const late = !Number.isNaN(at.getTime()) && at.getTime() < now;
+            return [
+              `<td class="nowrap">${escapeHtml(longTime(item.due_at) || item.due_at)}${
+                late ? ' <span class="stage-pill hot">late</span>' : ""
+              }</td>`,
+              `<td><strong>${escapeHtml(item.company || "—")}</strong></td>`,
+              `<td>${escapeHtml(item.role_title || "—")}</td>`,
+              `<td class="dim">${escapeHtml(item.note || "—")}</td>`,
+            ];
+          }),
+          "When Sonia sets a reminder, it shows here.",
+        );
+      }
+
       async function showView(view) {
         state.view = view;
         document.querySelectorAll(".tab").forEach((tab) => {
@@ -708,6 +741,7 @@
           const data = state.lists;
           if (view === "leads") renderLeads(data);
           else if (view === "bookings") renderBookings(data);
+          else if (view === "followups") renderFollowups(data);
           else renderMessages(data);
         } catch (error) {
           if (error.message !== "Locked") {
