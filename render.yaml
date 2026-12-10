@@ -9,7 +9,6 @@ services:
     plan: starter
     region: ohio
     healthCheckPath: /api/health
-    maxShutdownDelaySeconds: 30
     autoDeployTrigger: commit
     envVars:
       - key: NODE_ENV
