@@ -28,6 +28,9 @@ services:
         sync: false
       - key: ELEVENLABS_API_KEY
         sync: false
+      # Bella: a premade voice that the free ElevenLabs plan can use.
+      - key: ELEVENLABS_VOICE_ID
+        value: hpp4J3VqNfWAUOO0d1Us
       - key: RESEND_API_KEY
         sync: false
       - key: ALERT_TO

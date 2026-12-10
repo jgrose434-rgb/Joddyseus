@@ -146,6 +146,12 @@ async function sayPcm(text) {
       data = {};
     }
     const message = String(data.error?.message ?? "");
+    if (response.status === 402 || /paid_plan|payment_required|library voice/i.test(message)) {
+      status(
+        "Her voice is off right now. She still answers here in the conversation box, so keep typing.",
+      );
+      return false;
+    }
     if (response.status === 401 || response.status === 403 || /permission/i.test(message)) {
       status(
         "The voice key cannot speak. On the ElevenLabs page, turn on Text to Speech for that key. Her words are in the conversation box.",

@@ -3,7 +3,9 @@
 
 const API = process.env.ELEVENLABS_API_URL ?? "https://api.elevenlabs.io";
 const API_KEY = process.env.ELEVENLABS_API_KEY;
-const VOICE_ID = process.env.ELEVENLABS_VOICE_ID ?? "21m00Tcm4TlvDq8ikWAM";
+// Bella. A premade voice that the free plan may use through the API. Rachel
+// (21m00Tcm4TlvDq8ikWAM) answers 402 "paid plan required" on a free account.
+const VOICE_ID = process.env.ELEVENLABS_VOICE_ID ?? "hpp4J3VqNfWAUOO0d1Us";
 const MODEL = process.env.ELEVENLABS_MODEL ?? "eleven_turbo_v2_5";
 
 export async function speak(text: string): Promise<Buffer> {
@@ -29,10 +31,14 @@ export async function speak(text: string): Promise<Buffer> {
 
   if (!response.ok) {
     const detail = await response.text();
-    const error = new Error(`The voice service answered ${response.status}: ${detail.slice(0, 300)}`) as Error & {
-      status: number;
-    };
-    error.status = response.status === 401 ? 401 : 502;
+    console.error(`Voice service ${response.status}: ${detail.slice(0, 300)}`);
+    const needsPaid = response.status === 402 || /paid_plan|payment_required|library voice/i.test(detail);
+    const error = new Error(
+      needsPaid
+        ? "The voice is off right now. Her words still show in the conversation box."
+        : "The voice service did not answer. Her words still show in the conversation box.",
+    ) as Error & { status: number };
+    error.status = response.status === 401 ? 401 : needsPaid ? 402 : 502;
     throw error;
   }
 
