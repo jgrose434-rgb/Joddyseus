@@ -47,6 +47,10 @@ Sonia sends one email for each new message, booking and escalation. It uses Rese
 2. Put the key in `RESEND_API_KEY`.
 3. Put your address in `ALERT_TO` (already set to `jgrose434@gmail.com` in `render.yaml`).
 
+Alerts are capped, so a stranger cannot flood your inbox: 10 an hour and 30 a day by default
+(`ALERT_MAX_PER_HOUR`, `ALERT_MAX_PER_DAY`). Every message is still saved, and the `/hq` inbox
+holds the full list. Each email request stops after 8 seconds (`ALERT_TIMEOUT_MS`).
+
 The free `onboarding@resend.dev` sender only sends to the address that owns the Resend
 account. To send anywhere else, verify a domain and set `ALERT_FROM` to that domain.
 If the key is empty, the site works as before and only the `/hq` inbox holds the messages.

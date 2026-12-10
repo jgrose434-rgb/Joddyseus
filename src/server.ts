@@ -39,10 +39,14 @@ if (!API_KEY) {
   console.warn("NUANCE_API_KEY is missing. The pages still load, but Sonia cannot start a call.");
 }
 
-/** The caller's address. A host proxy sends it in a header. */
+/** The caller's address. Behind a proxy, set TRUST_PROXY=true, or a caller
+ *  can invent a new address with each try and skip the rate limits. */
 function clientAddress(req: IncomingMessage): string {
-  const forwarded = String(req.headers["x-forwarded-for"] ?? "").split(",")[0].trim();
-  return forwarded || req.socket.remoteAddress || "unknown";
+  if (process.env.TRUST_PROXY === "true") {
+    const forwarded = String(req.headers["x-forwarded-for"] ?? "").split(",")[0].trim();
+    if (forwarded) return forwarded;
+  }
+  return req.socket.remoteAddress || "unknown";
 }
 
 /** The site is public, so each caller gets a small number of calls a minute. */

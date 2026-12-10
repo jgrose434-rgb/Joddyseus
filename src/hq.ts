@@ -43,6 +43,8 @@ export function loginAllowed(address: string): boolean {
 }
 
 export function recordFail(address: string): void {
+  // A public server can see many addresses. Keep the map small.
+  if (fails.size > 1000) fails.clear();
   const entry = fails.get(address) ?? { count: 0, until: Date.now() + FAIL_WINDOW_MS };
   entry.count += 1;
   entry.until = Date.now() + FAIL_WINDOW_MS;
@@ -79,7 +81,13 @@ export function sessionFromCookie(header: string | undefined): string | undefine
   if (!header) return undefined;
   for (const part of header.split(";")) {
     const [name, ...rest] = part.trim().split("=");
-    if (name === "hq_session") return decodeURIComponent(rest.join("="));
+    if (name !== "hq_session") continue;
+    try {
+      return decodeURIComponent(rest.join("="));
+    } catch {
+      // A broken cookie is the same as no cookie.
+      return undefined;
+    }
   }
   return undefined;
 }
@@ -259,6 +267,8 @@ export function lists() {
 }
 
 export function markRead(id: number): void {
+  const exists = db.prepare(`SELECT id FROM conversations WHERE id = ?`).get(id);
+  if (!exists) return;
   db.prepare(
     `INSERT INTO hq_read (conversation_id, read_at) VALUES (?, ?)
      ON CONFLICT(conversation_id) DO UPDATE SET read_at = excluded.read_at`,

@@ -368,7 +368,10 @@
         </div>
         <button class="btn btn-solid btn-wide" type="submit" id="login-button">Open the inbox</button>
         <p class="error" id="login-error" role="alert"></p>
-        <p class="fine">The passcode is the <code>HQ_PASSCODE</code> line in your <code>.env</code> file. This page works only on this computer.</p>
+        <p class="fine">
+          The passcode is the <code>HQ_PASSCODE</code> setting on the server. Keep it private. Do not
+          share this page or the passcode with anyone.
+        </p>
       </form>
     </div>
 
@@ -719,10 +722,7 @@
           state.conversations = payload.conversations;
           setStats(payload);
           renderList();
-          // A wide screen has room for the newest conversation beside the list.
-          if (!quiet && state.current === null && state.conversations.length && window.innerWidth > 980) {
-            void openConversation(state.conversations[0].id);
-          }
+          // Nothing opens on its own: a conversation stays new until it is picked.
         } catch (error) {
           if (error.message !== "Locked") console.warn(error);
         }
@@ -778,18 +778,19 @@
           if (window.innerWidth <= 980) {
             document.querySelector("#detail").scrollIntoView({ behavior: "smooth", block: "start" });
           }
-          await fetch("/api/hq/read", {
+          const marked = await fetch("/api/hq/read", {
             method: "POST",
             headers: { "Content-Type": "application/json" },
             body: JSON.stringify({ id }),
           });
-          const entry = state.conversations.find((item) => item.id === id);
-          if (entry) entry.unread = false;
-          unreadElement.textContent =
-            state.conversations.filter((item) => item.unread).length > 0
-              ? `${state.conversations.filter((item) => item.unread).length} new`
-              : "All read";
-          renderList();
+          // Only clear the dot when the server agrees it is read.
+          if (marked.ok) {
+            const entry = state.conversations.find((item) => item.id === id);
+            if (entry) entry.unread = false;
+            const left = state.conversations.filter((item) => item.unread).length;
+            unreadElement.textContent = left > 0 ? `${left} new` : "All read";
+            renderList();
+          }
         } catch (error) {
           if (error.message !== "Locked") {
             transcript.innerHTML = `<p class="no-lines">${escapeHtml(error.message)}</p>`;
