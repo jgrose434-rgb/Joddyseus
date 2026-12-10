@@ -1,0 +1,264 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Fit Check — Jorden Grose</title>
+    <meta name="description" content="Paste a job advertisement and see how well Jorden Grose fits it. Real score from his real facts, with the gaps named." />
+    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23E99A50'/%3E%3Ctext x='32' y='43' font-family='Georgia,serif' font-size='27' font-weight='700' fill='%2317130f' text-anchor='middle'%3EJG%3C/text%3E%3C/svg%3E" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Playfair+Display:ital,wght@0,400;0,500;0,600;0,700;1,400;1,600&display=swap" rel="stylesheet" />
+    <link rel="stylesheet" href="/jg.css" />
+    <style>
+      .fit-layout { display: grid; grid-template-columns: 1.25fr 1fr; gap: 24px; align-items: start; }
+      @media (max-width: 980px) { .fit-layout { grid-template-columns: 1fr; } }
+      .fit-input { min-height: 280px; }
+      .result-card { display: grid; gap: 18px; }
+      .score-line { display: flex; align-items: center; gap: 22px; }
+      .score-line h3 { font-family: var(--serif); font-size: 24px; line-height: 1.25; margin-bottom: 3px; }
+      .lists { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+      @media (max-width: 640px) { .lists { grid-template-columns: 1fr; } }
+      .list-title { font-size: 11.5px; letter-spacing: 0.14em; text-transform: uppercase; color: var(--muted); margin-bottom: 8px; }
+      .plain-list { margin: 0; padding-left: 18px; color: var(--muted); font-size: 14px; }
+      .plain-list li { margin-bottom: 6px; }
+      .plain-list li::marker { color: var(--copper); }
+      .next-line { border-top: 1px solid var(--line-soft); padding-top: 14px; color: var(--text); font-size: 14.5px; }
+      .example { font-size: 12px; color: var(--muted); }
+    </style>
+  </head>
+  <body>
+    <a class="skip" href="#main">Skip to the content</a>
+
+    <header class="nav">
+      <div class="nav-in">
+        <a class="brand" href="/"><span class="mono">JG</span>Jorden Grose</a>
+        <nav class="nav-links">
+          <a href="/about">About</a>
+          <a href="/experience">Experience</a>
+          <a class="on" href="/fit">Fit Check</a>
+          <a href="/sonia">Sonia</a>
+          <a href="/resume">Resume</a>
+          <a href="/contact">Contact</a>
+          <details class="menu">
+            <summary>Menu</summary>
+            <div class="menu-panel">
+              <a href="/about">About</a>
+              <a href="/experience">Experience</a>
+              <a href="/fit">Fit Check</a>
+              <a href="/sonia">Sonia</a>
+              <a href="/resume">Resume</a>
+              <a href="/contact">Contact</a>
+            </div>
+          </details>
+          <a class="btn btn-primary" href="/sonia">Talk to Sonia →</a>
+        </nav>
+      </div>
+    </header>
+
+    <main id="main">
+      <section class="hero hero-small">
+        <div class="hero-bg" style="background-image: url('/img/workstation.jpg'); opacity: 0.35"></div>
+        <div class="wrap hero-in">
+          <div>
+            <p class="eyebrow"><span class="dot"></span>Fit check</p>
+            <h1>Paste a job ad.<br /><em>Get the fit.</em></h1>
+            <p class="lead">
+              The scorer reads the ad against my facts: roles, skills, shifts, pay and limits. It
+              names the gaps too. A score is an estimate, not a promise.
+            </p>
+          </div>
+          <aside class="glass glance">
+            <h3>What it reads</h3>
+            <dl>
+              <div><dt>Duties</dt><dd>Role and tasks</dd></div>
+              <div><dt>Shifts</dt><dd>Days, afternoons, nights</dd></div>
+              <div><dt>Papers</dt><dd>Licence, tickets, schooling</dd></div>
+              <div><dt>Pay</dt><dd>Rate in the ad</dd></div>
+              <div><dt>Place</dt><dd>Town and transit</dd></div>
+            </dl>
+            <p class="note">Scores come from my real profile, never from made-up facts.</p>
+          </aside>
+        </div>
+      </section>
+
+      <section class="section">
+        <div class="wrap fit-layout">
+          <form class="glass card-pad" id="fit-form" novalidate>
+            <label for="job">The job advertisement</label>
+            <textarea id="job" class="fit-input" placeholder="Paste the whole ad here. The duties, the shifts, the pay and the papers it asks for help the most."></textarea>
+            <div style="display: flex; justify-content: space-between; align-items: center; gap: 16px; margin-top: 8px; flex-wrap: wrap">
+              <span class="small muted"><span id="count">0</span> characters</span>
+              <span class="small muted">Nothing is sent anywhere but this computer.</span>
+            </div>
+            <div class="btn-row" style="margin-top: 16px">
+              <button class="btn btn-primary" type="submit" id="go">Analyse the job →</button>
+              <button class="btn btn-ghost" type="button" id="clear">Clear</button>
+            </div>
+            <p class="result" id="status" role="status"></p>
+          </form>
+
+          <div class="glass card-pad result-card">
+            <div class="score-line">
+              <div class="ring" id="ring"><b id="score">—</b><small>fit score</small></div>
+              <div>
+                <p class="eyebrow" style="margin-bottom: 6px">Result</p>
+                <h3 id="verdict">Not scored yet</h3>
+                <p class="small muted" id="summary">Paste an ad and press Analyse.</p>
+              </div>
+            </div>
+
+            <div>
+              <p class="list-title">Requirement check</p>
+              <ul class="checklist" id="checks">
+                <li><span class="dot-warn"></span><span>Waiting for an ad.</span></li>
+              </ul>
+            </div>
+
+            <div class="lists">
+              <div>
+                <p class="list-title">Strong points</p>
+                <ul class="plain-list" id="strengths"><li>—</li></ul>
+              </div>
+              <div>
+                <p class="list-title">Gaps</p>
+                <ul class="plain-list" id="gaps"><li>—</li></ul>
+              </div>
+            </div>
+
+            <p class="next-line" id="next">The next step appears here.</p>
+            <p class="example">A score of 85 or more means most needs are met. 70 to 84 is a good fit with a gap. 50 to 69 is possible. Below 50 is weak.</p>
+          </div>
+        </div>
+      </section>
+
+      <section class="section section--tight section--line">
+        <div class="wrap">
+          <div class="cards-4" style="grid-template-columns: repeat(3, 1fr)">
+            <article class="card card-pad">
+              <h4 style="margin-bottom: 8px">Real facts only</h4>
+              <p class="small muted">Sixteen years, reach truck trained in-house, all shifts, transit. Everything else says "not on file".</p>
+            </article>
+            <article class="card card-pad">
+              <h4 style="margin-bottom: 8px">The gaps, named</h4>
+              <p class="small muted">No driver's licence, no vehicle, no paper forklift ticket, high school only. If the ad needs one, the check turns red.</p>
+            </article>
+            <article class="card card-pad">
+              <h4 style="margin-bottom: 8px">Ask a person</h4>
+              <p class="small muted" style="margin-bottom: 12px">Sonia can explain a result in plain words, or take a message for me.</p>
+              <a class="btn btn-ghost" href="/sonia">Talk to Sonia</a>
+            </article>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <footer class="footer">
+      <div class="wrap footer-in">
+        <a class="brand" href="/"><span class="mono">JG</span>Jorden Grose</a>
+        <nav>
+          <a href="/about">About</a>
+          <a href="/experience">Experience</a>
+          <a href="/fit">Fit Check</a>
+          <a href="/sonia">Sonia</a>
+          <a href="/resume">Resume</a>
+          <a href="/contact">Contact</a>
+        </nav>
+        <span class="status"><i></i>Brantford, Ontario · Available now</span>
+      </div>
+    </footer>
+
+    <script>
+      const job = document.querySelector("#job");
+      const count = document.querySelector("#count");
+      const ring = document.querySelector("#ring");
+      const score = document.querySelector("#score");
+      const verdict = document.querySelector("#verdict");
+      const summary = document.querySelector("#summary");
+      const checks = document.querySelector("#checks");
+      const strengths = document.querySelector("#strengths");
+      const gaps = document.querySelector("#gaps");
+      const next = document.querySelector("#next");
+      const status = document.querySelector("#status");
+      const go = document.querySelector("#go");
+
+      const marks = { ok: "dot-ok", warn: "dot-warn", no: "dot-no" };
+
+      job.addEventListener("input", () => {
+        count.textContent = String(job.value.trim().length);
+      });
+
+      document.querySelector("#clear").addEventListener("click", () => {
+        job.value = "";
+        count.textContent = "0";
+        status.textContent = "";
+        ring.style.setProperty("--p", "0");
+        score.textContent = "—";
+        verdict.textContent = "Not scored yet";
+        summary.textContent = "Paste an ad and press Analyse.";
+        checks.innerHTML = '<li><span class="dot-warn"></span><span>Waiting for an ad.</span></li>';
+        strengths.innerHTML = "<li>—</li>";
+        gaps.innerHTML = "<li>—</li>";
+        next.textContent = "The next step appears here.";
+      });
+
+      function fillList(element, rows, fallback) {
+        element.textContent = "";
+        for (const row of rows.length ? rows : [fallback]) {
+          const li = document.createElement("li");
+          li.textContent = row;
+          element.append(li);
+        }
+      }
+
+      document.querySelector("#fit-form").addEventListener("submit", async (event) => {
+        event.preventDefault();
+        const text = job.value.trim();
+        status.className = "result";
+        if (text.length < 80) {
+          status.classList.add("bad");
+          status.textContent = "Paste a little more of the ad, at least a few lines.";
+          return;
+        }
+        go.disabled = true;
+        status.textContent = "Reading the ad. This takes a few seconds.";
+        try {
+          const response = await fetch("/api/match", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ job: text }),
+          });
+          const data = await response.json().catch(() => ({}));
+          if (!response.ok) throw new Error(data.error?.message ?? `The server answered ${response.status}.`);
+
+          ring.style.setProperty("--p", String(data.score));
+          score.textContent = `${data.score}%`;
+          verdict.textContent = data.verdict;
+          summary.textContent = data.summary;
+          checks.textContent = "";
+          for (const check of data.checks ?? []) {
+            const li = document.createElement("li");
+            const mark = document.createElement("span");
+            mark.className = marks[check.status] ?? "dot-warn";
+            const body = document.createElement("span");
+            const name = document.createElement("b");
+            name.textContent = `${check.label}: `;
+            body.append(name, document.createTextNode(check.note));
+            li.append(mark, body);
+            checks.append(li);
+          }
+          fillList(strengths, data.strengths ?? [], "No strong point found.");
+          fillList(gaps, data.gaps ?? [], "No gap found in the ad.");
+          next.textContent = data.next ?? "";
+          status.className = "result ok";
+          status.textContent = "Done. This is an estimate, not a promise.";
+        } catch (error) {
+          status.className = "result bad";
+          status.textContent = `The score did not come: ${error.message}`;
+        } finally {
+          go.disabled = false;
+        }
+      });
+    </script>
+  </body>
+</html>

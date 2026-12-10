@@ -1,0 +1,247 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Sonia — Jorden Grose's AI receptionist</title>
+    <meta name="description" content="Sonia is Jorden Grose's AI receptionist. Ask about his roles, pay or start date. She can book an interview, save a job offer or take a message, any hour." />
+    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23E99A50'/%3E%3Ctext x='32' y='43' font-family='Georgia,serif' font-size='27' font-weight='700' fill='%2317130f' text-anchor='middle'%3EJG%3C/text%3E%3C/svg%3E" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Playfair+Display:ital,wght@0,400;0,500;0,600;0,700;1,400;1,600&display=swap" rel="stylesheet" />
+    <link rel="stylesheet" href="/jg.css" />
+    <script type="importmap">
+      { "imports": { "simli-client": "https://esm.sh/simli-client@3.2.0" } }
+    </script>
+    <style>
+      .stage {
+        position: relative;
+        aspect-ratio: 1 / 1;
+        border-radius: var(--r);
+        overflow: hidden;
+        background: #0b0a09;
+        border: 1px solid var(--line);
+      }
+      #face-video { width: 100%; height: 100%; object-fit: cover; display: block; }
+      .stage .pill {
+        position: absolute;
+        top: 12px;
+        left: 12px;
+        display: inline-flex;
+        align-items: center;
+        gap: 7px;
+        background: rgba(16, 16, 16, 0.72);
+        border: 1px solid var(--line);
+        border-radius: 999px;
+        padding: 5px 11px;
+        font-size: 11.5px;
+      }
+      .stage .pill i { width: 6px; height: 6px; border-radius: 50%; background: var(--ok); display: block; }
+      .hint {
+        position: absolute;
+        left: 12px;
+        right: 12px;
+        bottom: 12px;
+        padding: 11px 14px;
+        border-radius: 10px;
+        background: rgba(16, 16, 16, 0.82);
+        backdrop-filter: blur(6px);
+        font-size: 13px;
+        line-height: 1.5;
+        color: var(--text);
+        text-align: center;
+      }
+      .hint:empty { display: none; }
+      .stage:not(.live) .hint {
+        inset: 0;
+        display: grid;
+        place-items: center;
+        padding: 28px;
+        border-radius: var(--r);
+        background:
+          linear-gradient(180deg, rgba(16, 16, 16, 0.6), rgba(16, 16, 16, 0.94)),
+          url("/img/office.jpg") center / cover no-repeat;
+      }
+      #transcript {
+        margin: 0;
+        height: 330px;
+        overflow-y: auto;
+        padding: 16px;
+        background: rgba(23, 22, 21, 0.9);
+        border: 1px solid var(--line-soft);
+        border-radius: 10px;
+        font-family: var(--sans);
+        font-size: 14px;
+        line-height: 1.65;
+        white-space: pre-wrap;
+        color: var(--text);
+      }
+      .status { margin-top: 10px; font-size: 13.5px; color: var(--muted); min-height: 22px; display: flex; align-items: center; gap: 8px; }
+      .status.live { color: var(--ok); }
+      .status.live::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: var(--ok); animation: pulse 2.2s infinite; }
+      .time { font-size: 12px; color: var(--muted); font-variant-numeric: tabular-nums; }
+      .typed { display: flex; gap: 8px; margin-top: 10px; }
+      .grid-sonia { display: grid; grid-template-columns: minmax(320px, 1fr) minmax(320px, 1fr); gap: 20px; align-items: start; }
+      @media (max-width: 960px) { .grid-sonia { grid-template-columns: 1fr; } }
+      .chat-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 10px; }
+      .chat-head h2 { font-size: 11.5px; letter-spacing: 0.14em; text-transform: uppercase; color: var(--muted); font-weight: 500; }
+    </style>
+  </head>
+  <body>
+    <a class="skip" href="#main">Skip to the content</a>
+
+    <header class="nav">
+      <div class="nav-in">
+        <a class="brand" href="/"><span class="mono">JG</span>Jorden Grose</a>
+        <nav class="nav-links">
+          <a href="/about">About</a>
+          <a href="/experience">Experience</a>
+          <a href="/fit">Fit Check</a>
+          <a class="on" href="/sonia">Sonia</a>
+          <a href="/resume">Resume</a>
+          <a href="/contact">Contact</a>
+          <details class="menu">
+            <summary>Menu</summary>
+            <div class="menu-panel">
+              <a href="/about">About</a>
+              <a href="/experience">Experience</a>
+              <a href="/fit">Fit Check</a>
+              <a href="/sonia">Sonia</a>
+              <a href="/resume">Resume</a>
+              <a href="/contact">Contact</a>
+              <a href="/free">Text mode</a>
+            </div>
+          </details>
+          <a class="btn btn-ghost" href="/free">Text mode</a>
+        </nav>
+      </div>
+    </header>
+
+    <main id="main">
+      <section class="hero hero-small">
+        <div class="hero-bg" style="background-image: url('/img/office.jpg'); opacity: 0.4"></div>
+        <div class="wrap hero-in">
+          <div>
+            <p class="eyebrow"><span class="dot"></span>Sonia — my AI receptionist</p>
+            <h1>Talk to Sonia,<br /><em>any hour.</em></h1>
+            <p class="lead">
+              Sonia answers questions about my roles, pay and start date. She saves job offers,
+              books interviews on my calendar and takes messages. She is an AI, not a person.
+            </p>
+            <div class="btn-row">
+              <a class="btn btn-primary" href="#start">Start a conversation</a>
+              <a class="btn btn-ghost" href="#book">Book an interview</a>
+              <a class="btn btn-ghost" href="/contact">Leave a message</a>
+            </div>
+          </div>
+          <aside class="glass glance">
+            <h3>Sonia can</h3>
+            <dl>
+              <div><dt>Answer</dt><dd>Roles, pay, shifts, start date</dd></div>
+              <div><dt>Save</dt><dd>Job offers and details</dd></div>
+              <div><dt>Book</dt><dd>Interviews, Eastern Time</dd></div>
+              <div><dt>Take</dt><dd>Messages for Jorden</dd></div>
+              <div><dt>Hours</dt><dd>Any time, day or night</dd></div>
+            </dl>
+            <p class="note">Calls and messages are saved so Jorden can read them later.</p>
+          </aside>
+        </div>
+      </section>
+
+      <section class="section" id="start">
+        <div class="wrap">
+          <div class="grid-sonia">
+            <div class="card card-pad">
+              <div class="stage">
+                <video id="face-video" autoplay playsinline></video>
+                <audio id="face-audio" autoplay></audio>
+                <span class="pill"><i></i>Sonia — AI receptionist</span>
+                <div class="hint" id="hint">
+                  Press Start. Her face loads in a few seconds. Then speak, or type on the right.
+                </div>
+              </div>
+
+              <div class="btn-row" style="margin-top: 14px">
+                <button id="start" class="btn btn-primary" type="button">Start the call</button>
+                <button id="stop" class="btn btn-ghost" type="button" disabled>End</button>
+              </div>
+
+              <div class="status" id="status">Idle</div>
+
+              <div class="typed">
+                <input id="typed" type="text" placeholder="Or type here and press Enter" autocomplete="off" />
+                <button id="send" class="btn btn-ghost" type="button">Send</button>
+              </div>
+            </div>
+
+            <div class="card card-pad">
+              <div class="chat-head">
+                <h2>Conversation</h2>
+                <span class="time" id="call-time"></span>
+              </div>
+
+              <pre id="transcript">Sonia: Hello, I am Sonia, Jorden's AI receptionist. I can answer questions, book an interview, save a job offer or take a message for him.</pre>
+
+              <div class="chips" style="margin-top: 12px" aria-label="Questions to try">
+                <button class="chip" type="button" data-ask="What jobs is Jorden looking for?">What jobs?</button>
+                <button class="chip" type="button" data-ask="What shifts can he work?">Shifts</button>
+                <button class="chip" type="button" data-ask="What pay does he need?">Pay</button>
+                <button class="chip" type="button" data-ask="What has he done since 2022?">2022 to now</button>
+                <button class="chip" type="button" data-ask="I want to book an interview.">Book an interview</button>
+              </div>
+
+              <div id="book" style="margin-top: 20px; border-top: 1px solid var(--line-soft); padding-top: 16px">
+                <p class="eyebrow" style="margin-bottom: 8px">What she keeps</p>
+                <ul class="checklist">
+                  <li><span class="dot-ok"></span><span><b>Interviews</b> — booked with a time and a company</span></li>
+                  <li><span class="dot-ok"></span><span><b>Job offers</b> — saved with the company and role</span></li>
+                  <li><span class="dot-ok"></span><span><b>Messages</b> — written down with your details</span></li>
+                </ul>
+                <p class="small muted" style="margin-top: 12px">
+                  Calls and messages are stored on Jorden's computer so he can follow up. Nothing is
+                  sold or shared. Her face and voice are made by AI. Press End to close a call.
+                </p>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section class="section section--tight section--line">
+        <div class="wrap">
+          <div class="cards-4" style="grid-template-columns: repeat(3, 1fr)">
+            <article class="card card-pad">
+              <h4 style="margin-bottom: 8px">Honest answers</h4>
+              <p class="small muted">She uses my real facts. If something is not on file, she says so and takes a message.</p>
+            </article>
+            <article class="card card-pad">
+              <h4 style="margin-bottom: 8px">No promises</h4>
+              <p class="small muted">She can book a time, but she never promises a job, a salary or a start date.</p>
+            </article>
+            <article class="card card-pad">
+              <h4 style="margin-bottom: 8px">You stay in control</h4>
+              <p class="small muted">Nothing turns on until you press Start. The microphone is asked for first.</p>
+            </article>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <footer class="footer">
+      <div class="wrap footer-in">
+        <a class="brand" href="/"><span class="mono">JG</span>Jorden Grose</a>
+        <nav>
+          <a href="/about">About</a>
+          <a href="/experience">Experience</a>
+          <a href="/fit">Fit Check</a>
+          <a href="/sonia">Sonia</a>
+          <a href="/resume">Resume</a>
+          <a href="/contact">Contact</a>
+        </nav>
+        <span class="status"><i></i>Brantford, Ontario · Available now</span>
+      </div>
+    </footer>
+
+    <script type="module" src="/face.js"></script>
+  </body>
+</html>

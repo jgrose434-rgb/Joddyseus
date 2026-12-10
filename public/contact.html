@@ -1,0 +1,287 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Contact — Jorden Grose</title>
+    <meta name="description" content="Contact Jorden Grose about a role in production, warehouse, construction or tech. Email, message, or talk to Sonia, his AI receptionist." />
+    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23E99A50'/%3E%3Ctext x='32' y='43' font-family='Georgia,serif' font-size='27' font-weight='700' fill='%2317130f' text-anchor='middle'%3EJG%3C/text%3E%3C/svg%3E" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Playfair+Display:ital,wght@0,400;0,500;0,600;0,700;1,400;1,600&display=swap" rel="stylesheet" />
+    <link rel="stylesheet" href="/jg.css" />
+    <style>
+      .contact-grid { display: grid; grid-template-columns: 1.15fr 0.85fr; gap: 24px; align-items: start; }
+      @media (max-width: 980px) { .contact-grid { grid-template-columns: 1fr; } }
+      .contact-form { display: grid; gap: 14px; }
+      .option {
+        display: flex;
+        align-items: center;
+        gap: 14px;
+        padding: 16px;
+        border: 1px solid var(--line-soft);
+        border-radius: var(--r);
+        background: rgba(41, 38, 35, 0.55);
+        text-decoration: none;
+        transition: border-color 0.2s var(--ease), transform 0.2s var(--ease);
+      }
+      .option:hover { border-color: var(--copper); transform: translateY(-2px); }
+      .option .icon { color: var(--copper); }
+      .option b { display: block; font-size: 15px; }
+      .option span { display: block; font-size: 12.5px; color: var(--muted); }
+      .avail { display: grid; grid-template-columns: repeat(5, 1fr); gap: 12px; }
+      @media (max-width: 900px) { .avail { grid-template-columns: 1fr 1fr; } }
+      .avail-card { border: 1px solid var(--line-soft); border-radius: var(--r); padding: 16px; background: rgba(41, 38, 35, 0.5); }
+      .avail-card .icon { color: var(--copper); margin-bottom: 8px; }
+      .avail-card b { display: block; font-size: 14.5px; }
+      .avail-card span { display: block; font-size: 12.5px; color: var(--muted); margin-top: 2px; }
+    </style>
+  </head>
+  <body>
+    <a class="skip" href="#main">Skip to the content</a>
+
+    <header class="nav">
+      <div class="nav-in">
+        <a class="brand" href="/"><span class="mono">JG</span>Jorden Grose</a>
+        <nav class="nav-links">
+          <a href="/about">About</a>
+          <a href="/experience">Experience</a>
+          <a href="/fit">Fit Check</a>
+          <a href="/sonia">Sonia</a>
+          <a href="/resume">Resume</a>
+          <a class="on" href="/contact">Contact</a>
+          <details class="menu">
+            <summary>Menu</summary>
+            <div class="menu-panel">
+              <a href="/about">About</a>
+              <a href="/experience">Experience</a>
+              <a href="/fit">Fit Check</a>
+              <a href="/sonia">Sonia</a>
+              <a href="/resume">Resume</a>
+              <a href="/contact">Contact</a>
+            </div>
+          </details>
+          <a class="btn btn-primary" href="/sonia">Talk to Sonia →</a>
+        </nav>
+      </div>
+    </header>
+
+    <main id="main">
+      <section class="hero hero-small">
+        <div class="hero-bg" style="background-image: url('/img/warehouse.jpg'); opacity: 0.4"></div>
+        <div class="wrap hero-in">
+          <div>
+            <p class="eyebrow"><span class="dot"></span>Available now — Brantford, Ontario</p>
+            <h1>Tell me what <em>you need.</em></h1>
+            <p class="lead">
+              Hiring for production, warehouse, construction, or tech? I am ready to work. Send a
+              message, talk to Sonia, or read the resume below.
+            </p>
+            <div class="btn-row">
+              <a class="btn btn-primary" href="#form">Send a Message</a>
+              <a class="btn btn-ghost" href="/sonia">Talk to Sonia</a>
+              <a class="btn btn-ghost" href="/resume">Download Resume</a>
+            </div>
+          </div>
+          <aside class="glass glance">
+            <h3>Direct</h3>
+            <dl>
+              <div><dt>Email</dt><dd>jgrose434@gmail.com</dd></div>
+              <div><dt>Reply</dt><dd>Same day, most days</dd></div>
+              <div><dt>Location</dt><dd>Brantford, Ontario</dd></div>
+              <div><dt>Shifts</dt><dd>All shifts</dd></div>
+              <div><dt>Start</dt><dd>Now</dd></div>
+            </dl>
+            <p class="note">Email, or leave a message with Sonia anytime for a same-day callback.</p>
+          </aside>
+        </div>
+      </section>
+
+      <section class="section" id="form">
+        <div class="wrap contact-grid">
+          <form class="glass card-pad contact-form" id="contact-form" novalidate>
+            <div>
+              <p class="eyebrow" style="margin-bottom: 6px">Contact form</p>
+              <h2 class="section-title" style="font-size: clamp(22px, 2.4vw, 30px)">Message Jorden</h2>
+              <p class="small muted" style="margin-top: 6px">Share a few details about the role, and I will follow up quickly.</p>
+            </div>
+
+            <div class="grid-2">
+              <div class="field">
+                <label for="name">Your name *</label>
+                <input id="name" name="name" type="text" autocomplete="name" required placeholder="e.g. Hiring Manager, Alex R." />
+              </div>
+              <div class="field">
+                <label for="company">Company</label>
+                <input id="company" name="company" type="text" autocomplete="organization" placeholder="e.g. Brantford Manufacturing" />
+              </div>
+            </div>
+
+            <div class="grid-2">
+              <div class="field">
+                <label for="email">Email *</label>
+                <input id="email" name="email" type="email" autocomplete="email" required placeholder="you@company.com" />
+              </div>
+              <div class="field">
+                <label for="role">Role or opportunity</label>
+                <input id="role" name="role" type="text" placeholder="e.g. Production operator" />
+              </div>
+            </div>
+
+            <div class="grid-2">
+              <div class="field">
+                <label for="urgency">How soon?</label>
+                <select id="urgency" name="urgency">
+                  <option value="normal">This week is fine</option>
+                  <option value="high">Today, please</option>
+                  <option value="low">No rush</option>
+                </select>
+              </div>
+              <div class="field">
+                <label for="when">Preferred reply time</label>
+                <select id="when" name="when">
+                  <option value="">Any time</option>
+                  <option value="Morning">Morning</option>
+                  <option value="Afternoon">Afternoon</option>
+                  <option value="Evening">Evening</option>
+                  <option value="Tomorrow">Tomorrow</option>
+                </select>
+              </div>
+            </div>
+
+            <div class="field">
+              <label for="message">Message *</label>
+              <textarea id="message" name="message" required placeholder="Tell me about the role, shift, location, requirements, and next steps."></textarea>
+            </div>
+
+            <div class="btn-row">
+              <button class="btn btn-primary" type="submit">Send the message →</button>
+              <a class="btn btn-ghost" href="mailto:jgrose434@gmail.com">Email directly</a>
+            </div>
+
+            <p class="form-note">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="4" y="10" width="16" height="10" rx="2" /><path d="M8 10V7a4 4 0 0 1 8 0v3" /></svg>
+              Your details are saved so Jorden can reply. They are not sold or shared.
+            </p>
+            <p class="result" id="result" role="status"></p>
+          </form>
+
+          <div style="display: grid; gap: 16px">
+            <a class="option" href="mailto:jgrose434@gmail.com">
+              <span class="icon"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="5" width="18" height="14" rx="2" /><path d="m3 7 9 6 9-6" /></svg></span>
+              <span><b>Email me</b><span>jgrose434@gmail.com</span></span>
+            </a>
+            <a class="option" href="/sonia">
+              <span class="icon"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M21 12a9 9 0 0 1-13 8L4 21l1-4a9 9 0 1 1 16-5z" /></svg></span>
+              <span><b>Talk to Sonia</b><span>My AI receptionist, any hour</span></span>
+            </a>
+            <a class="option" href="/resume">
+              <span class="icon"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M6 3h9l4 4v14H6z" /><path d="M9 12h6M9 16h6" /></svg></span>
+              <span><b>Resume</b><span>Download the PDF, or read it here</span></span>
+            </a>
+
+            <div style="border-radius: 14px; overflow: hidden; border: 1px solid var(--line-soft); aspect-ratio: 16 / 10; background: url('/img/warehouse.jpg') center / cover"></div>
+
+            <div class="card card-pad">
+              <p class="list-title" style="font-size: 11.5px; letter-spacing: 0.14em; text-transform: uppercase; color: var(--muted); margin-bottom: 10px">What happens next</p>
+              <ul class="checklist">
+                <li><span class="dot-ok"></span><span>Your message is saved for Jorden, with your email.</span></li>
+                <li><span class="dot-ok"></span><span>He reads it and replies by email.</span></li>
+                <li><span class="dot-ok"></span><span>Sonia can book an interview in the same visit.</span></li>
+              </ul>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section class="section section--tight section--line">
+        <div class="wrap">
+          <div class="section-head">
+            <div>
+              <p class="eyebrow">At a glance</p>
+              <h2 class="section-title">Availability, schedule and location.</h2>
+            </div>
+            <p>The key details recruiters ask for most, in one place.</p>
+          </div>
+          <div class="avail">
+            <div class="avail-card"><div class="icon"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="9" /><path d="m8 12 3 3 5-6" /></svg></div><b>Available now</b><span>Looking for full-time work.</span></div>
+            <div class="avail-card"><div class="icon"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="5" width="18" height="16" rx="2" /><path d="M3 10h18M8 3v4M16 3v4" /></svg></div><b>Can start now</b><span>Immediately.</span></div>
+            <div class="avail-card"><div class="icon"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 7h16M4 12h16M4 17h10" /></svg></div><b>All shifts</b><span>Days, afternoons, nights.</span></div>
+            <div class="avail-card"><div class="icon"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 21s7-5.4 7-11a7 7 0 1 0-14 0c0 5.6 7 11 7 11z" /><circle cx="12" cy="10" r="2.5" /></svg></div><b>Brantford, Ontario</b><span>Open to nearby towns.</span></div>
+            <div class="avail-card"><div class="icon"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="4" y="4" width="16" height="12" rx="2" /><path d="M4 20h16M8 20v-4M16 20v-4" /></svg></div><b>Brantford Transit</b><span>Plans the trip to be on time.</span></div>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <footer class="footer">
+      <div class="wrap footer-in">
+        <a class="brand" href="/"><span class="mono">JG</span>Jorden Grose</a>
+        <nav>
+          <a href="/about">About</a>
+          <a href="/experience">Experience</a>
+          <a href="/fit">Fit Check</a>
+          <a href="/sonia">Sonia</a>
+          <a href="/resume">Resume</a>
+          <a href="/contact">Contact</a>
+        </nav>
+        <span class="status"><i></i>Brantford, Ontario · Available now</span>
+      </div>
+    </footer>
+
+    <script>
+      const form = document.querySelector("#contact-form");
+      const result = document.querySelector("#result");
+
+      form.addEventListener("submit", async (event) => {
+        event.preventDefault();
+        const data = new FormData(form);
+        const name = String(data.get("name") || "").trim();
+        const company = String(data.get("company") || "").trim();
+        const email = String(data.get("email") || "").trim();
+        const role = String(data.get("role") || "").trim();
+        const message = String(data.get("message") || "").trim();
+
+        result.className = "result";
+        if (!name || !message) {
+          result.classList.add("bad");
+          result.textContent = "Please add your name and a message.";
+          return;
+        }
+        if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+          result.classList.add("bad");
+          result.textContent = "Please add your email, so Jorden can answer you.";
+          return;
+        }
+
+        result.textContent = "Sending…";
+        try {
+          const response = await fetch("/api/tools", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              name: "take_message",
+              arguments: {
+                caller_name: company ? `${name} (${company})` : name,
+                caller_contact: email,
+                reason: role ? `${role}: ${message}` : message,
+                urgency: String(data.get("urgency") || "normal"),
+                callback_when: String(data.get("when") || "").trim(),
+              },
+            }),
+          });
+          const answer = await response.json();
+          if (!response.ok || answer.ok === false) {
+            throw new Error(answer.error?.message ?? `The server answered ${response.status}.`);
+          }
+          result.className = "result ok";
+          result.textContent = "Thank you. The message is saved, and Jorden will see it.";
+          form.reset();
+        } catch (error) {
+          result.className = "result bad";
+          result.textContent = `The message did not send: ${error.message}`;
+        }
+      });
+    </script>
+  </body>
+</html>

@@ -1,0 +1,288 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Text mode — Sonia, Jorden Grose</title>
+    <link
+      rel="icon"
+      href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%2314110e'/%3E%3Ctext x='32' y='42' font-family='Helvetica,Arial' font-size='26' font-weight='700' fill='%23f4f1ec' text-anchor='middle'%3EJG%3C/text%3E%3C/svg%3E"
+    />
+    <meta name="theme-color" content="#f4f1ec" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Inter+Tight:wght@300;400;500;600;700&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="/theme.css" />
+    <script src="/theme.js"></script>
+    <style>
+      :root {
+        --paper: #f4f1ec;
+        --ink: #14110e;
+        --ink-soft: #4a443c;
+        --line: rgba(20, 17, 14, 0.14);
+        --accent: #d8441c;
+        --dark: #16130f;
+        --radius: 20px;
+        --ease: cubic-bezier(0.22, 1, 0.36, 1);
+      }
+      * { box-sizing: border-box; }
+      body {
+        margin: 0;
+        background: var(--paper);
+        color: var(--ink);
+        font-family: "Inter Tight", system-ui, -apple-system, "Segoe UI", sans-serif;
+        font-size: 16.5px;
+        line-height: 1.6;
+        -webkit-font-smoothing: antialiased;
+      }
+      ::selection { background: var(--accent); color: #fff; }
+      :focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; border-radius: 4px; }
+
+      .topbar {
+        position: sticky;
+        top: 0;
+        z-index: 40;
+        backdrop-filter: blur(14px) saturate(140%);
+        background: var(--topbar, rgba(244, 241, 236, 0.82));
+        border-bottom: 1px solid var(--line);
+      }
+      .topbar-in {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 20px;
+        height: 68px;
+        max-width: 1160px;
+        margin: 0 auto;
+        padding: 0 28px;
+      }
+      .mark { display: flex; align-items: center; gap: 10px; font-weight: 600; text-decoration: none; font-size: 16px; }
+      .mono {
+        display: grid;
+        place-items: center;
+        width: 30px;
+        height: 30px;
+        border-radius: 9px;
+        background: var(--ink);
+        color: var(--paper);
+        font-size: 12px;
+        font-weight: 700;
+      }
+      .nav { display: flex; align-items: center; gap: 24px; }
+      .nav a { text-decoration: none; font-size: 14.5px; color: var(--ink-soft); }
+      .nav a:hover { color: var(--ink); }
+      @media (max-width: 780px) { .nav a:not(.keep) { display: none; } }
+
+      .wrap { max-width: 1160px; margin: 0 auto; padding: 34px 28px 72px; }
+      @media (max-width: 640px) { .wrap { padding: 22px 18px 72px; } }
+
+      .kicker { font-size: 12.5px; letter-spacing: 0.14em; text-transform: uppercase; color: var(--accent); margin: 0 0 10px; }
+      h1 { font-size: clamp(32px, 4.4vw, 52px); line-height: 1.02; letter-spacing: -0.035em; font-weight: 600; margin: 0 0 10px; }
+      h1 em { font-family: "Instrument Serif", Georgia, serif; font-style: italic; font-weight: 400; }
+      .head { margin-bottom: 26px; }
+      .head p { margin: 0; color: var(--ink-soft); max-width: 44em; }
+
+      .grid { display: grid; grid-template-columns: minmax(320px, 1fr) minmax(300px, 0.92fr); gap: 22px; align-items: start; }
+      @media (max-width: 900px) { .grid { grid-template-columns: 1fr; } }
+
+      .card { background: var(--card, rgba(255, 255, 255, 0.5)); border: 1px solid var(--line); border-radius: var(--radius); padding: 16px; }
+
+      .stage {
+        position: relative;
+        aspect-ratio: 4 / 3;
+        border-radius: 14px;
+        overflow: hidden;
+        background:
+          linear-gradient(180deg, rgba(22, 19, 15, 0.55), rgba(22, 19, 15, 0.93)),
+          url("/hero.jpg") center / cover no-repeat;
+        color: var(--paper);
+        display: grid;
+        place-items: center;
+        align-content: center;
+        gap: 18px;
+        padding: 24px;
+      }
+      .face {
+        width: 118px;
+        height: 118px;
+        border-radius: 50%;
+        display: grid;
+        place-items: center;
+        font-family: "Instrument Serif", Georgia, serif;
+        font-size: 56px;
+        line-height: 1;
+        color: var(--paper);
+        border: 1px solid rgba(244, 241, 236, 0.35);
+        background: rgba(244, 241, 236, 0.08);
+        transition: transform 0.2s var(--ease), box-shadow 0.4s var(--ease);
+      }
+      .face.speaking { animation: ring 1.2s ease-in-out infinite; }
+      @keyframes ring {
+        0%, 100% { box-shadow: 0 0 0 0 rgba(216, 68, 28, 0.55); }
+        50% { box-shadow: 0 0 0 16px rgba(216, 68, 28, 0); }
+      }
+      .hint {
+        font-size: 13.5px;
+        color: rgba(244, 241, 236, 0.75);
+        text-align: center;
+        max-width: 30em;
+      }
+
+      .controls { display: flex; align-items: center; gap: 10px; margin-top: 14px; flex-wrap: wrap; }
+      .btn {
+        display: inline-flex;
+        align-items: center;
+        gap: 9px;
+        border: 1px solid transparent;
+        border-radius: 999px;
+        padding: 13px 22px;
+        font: inherit;
+        font-size: 15.5px;
+        font-weight: 500;
+        cursor: pointer;
+        text-decoration: none;
+        transition: transform 0.25s var(--ease), background 0.25s var(--ease), color 0.25s var(--ease);
+      }
+      .btn:hover:not(:disabled) { transform: translateY(-2px); }
+      .btn-solid { background: var(--ink); color: var(--paper); }
+      .btn-solid:hover:not(:disabled) { background: var(--accent); }
+      .btn-ghost { border-color: var(--line); background: transparent; color: var(--ink); }
+      .btn-ghost:hover:not(:disabled) { border-color: var(--ink); }
+      .btn:disabled { opacity: 0.4; cursor: not-allowed; transform: none; }
+
+      .status { margin-top: 12px; font-size: 14.5px; color: var(--ink-soft); min-height: 24px; display: flex; align-items: center; gap: 8px; }
+      .status.live { color: #0f7a3d; }
+      .status.live::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: #12a150; animation: pulse 2.4s infinite; }
+      @keyframes pulse {
+        0% { box-shadow: 0 0 0 0 rgba(18, 161, 80, 0.45); }
+        70% { box-shadow: 0 0 0 10px rgba(18, 161, 80, 0); }
+        100% { box-shadow: 0 0 0 0 rgba(18, 161, 80, 0); }
+      }
+
+      .typed { display: flex; gap: 10px; margin-top: 12px; }
+      input[type="text"] {
+        flex: 1;
+        font: inherit;
+        color: var(--ink);
+        background: var(--field-strong, #fff);
+        border: 1px solid var(--line);
+        border-radius: 999px;
+        padding: 13px 18px;
+      }
+      input[type="text"]:focus { outline: none; border-color: var(--ink); }
+      select {
+        width: 100%;
+        margin-top: 10px;
+        font: inherit;
+        font-size: 14.5px;
+        color: var(--ink-soft);
+        background: var(--field-strong, #fff);
+        border: 1px solid var(--line);
+        border-radius: 12px;
+        padding: 11px 14px;
+      }
+
+      .panel-head { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; margin-bottom: 12px; }
+      .panel-head h2, .block h3 {
+        font-size: 12.5px;
+        letter-spacing: 0.14em;
+        text-transform: uppercase;
+        color: var(--ink-soft);
+        margin: 0;
+        font-weight: 500;
+      }
+      #transcript {
+        margin: 0;
+        height: 300px;
+        overflow-y: auto;
+        padding: 16px;
+        background: var(--field-strong, #fff);
+        border: 1px solid var(--line);
+        border-radius: 14px;
+        font-size: 15px;
+        line-height: 1.65;
+        white-space: pre-wrap;
+      }
+      @media (max-width: 900px) { #transcript { height: 220px; } }
+
+      .block { margin-top: 22px; }
+      .block h3 { margin-bottom: 8px; }
+      .row {
+        display: flex;
+        justify-content: space-between;
+        gap: 14px;
+        padding: 10px 0;
+        border-bottom: 1px solid var(--line);
+        font-size: 14.5px;
+      }
+      .row:last-child { border-bottom: 0; }
+      .row .meta { color: var(--ink-soft); text-align: right; white-space: nowrap; }
+      .empty { color: var(--ink-soft); font-size: 14.5px; padding: 6px 0; }
+
+      @media (prefers-reduced-motion: reduce) {
+        .status.live::before, .face.speaking { animation: none; }
+        .btn:hover:not(:disabled) { transform: none; }
+      }
+    </style>
+  </head>
+  <body>
+    <header class="topbar">
+      <div class="topbar-in">
+        <a class="mark" href="/"><span class="mono">JG</span>Jorden Grose</a>
+        <nav class="nav">
+          <a class="keep" href="/">Home</a>
+          <a href="/face">With her face</a>
+          <a href="/resume">Resume</a>
+        </nav>
+      </div>
+    </header>
+
+    <main class="wrap">
+      <div class="head">
+        <p class="kicker">Sonia · text mode</p>
+        <h1>Type it. <em>She answers.</em></h1>
+        <p>
+          No face and no video here, so it works on any computer. She still books interviews, saves
+          job offers and takes messages for me.
+        </p>
+      </div>
+
+      <div class="grid">
+        <section class="card">
+          <div class="stage">
+            <div class="face" id="face">S</div>
+            <div class="hint" id="hint">
+              Press Start to use the microphone, or type below. Your browser speaks her answer.
+            </div>
+          </div>
+
+          <div class="controls">
+            <button id="start" class="btn btn-solid" type="button">Start the microphone</button>
+            <button id="stop" class="btn btn-ghost" type="button" disabled>Stop</button>
+          </div>
+
+          <div class="status" id="status">Idle</div>
+
+          <div class="typed">
+            <input id="typed" type="text" placeholder="Or type here and press Enter" autocomplete="off" />
+            <button id="send" class="btn btn-ghost" type="button">Send</button>
+          </div>
+
+          <select id="voice" aria-label="Voice"></select>
+        </section>
+
+        <section class="card">
+          <div class="panel-head">
+            <h2>Conversation</h2>
+          </div>
+          <pre id="transcript"></pre>
+        </section>
+      </div>
+    </main>
+
+    <script type="module" src="/free.js"></script>
+  </body>
+</html>

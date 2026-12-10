@@ -1,0 +1,475 @@
+// server.ts: serves the pages, mints session tokens, and runs tool calls.
+// The API key stays in this process and never reaches the browser.
+import { createServer, type IncomingMessage, type ServerResponse } from "node:http";
+import { readFile } from "node:fs/promises";
+import { join } from "node:path";
+import { loadProfile, systemPrompt, delegationInstructions } from "./persona.ts";
+import { toolDefs, runTool } from "./tools.ts";
+import { snapshot, startConversation, logMessage, closeDb } from "./db.ts";
+import {
+  inbox,
+  lists,
+  conversation,
+  markRead,
+  checkPasscode,
+  loginAllowed,
+  recordFail,
+  newSession,
+  dropSession,
+  sessionValid,
+  sessionFromCookie,
+  passcodeIsSet,
+} from "./hq.ts";
+import { answer } from "./llm.ts";
+import { matchJob } from "./match.ts";
+import { buildResumePdf } from "./resume-pdf.ts";
+import { renderResumePrint, renderWorkRows, renderSummary, renderSkills, renderTraining } from "./resume-print.ts";
+import { simliToken } from "./simli.ts";
+import { speak } from "./voice.ts";
+import { alertsReady } from "./notify.ts";
+
+// A host gives the port and needs a public bind. A local run stays on loopback.
+// An empty or zero port means the same as no port: use 3000.
+const PORT = Number(process.env.PORT || process.env.APP_PORT || 3000) || 3000;
+const HOST = process.env.HOST || (process.env.NODE_ENV === "production" ? "0.0.0.0" : "127.0.0.1");
+const NUANCE_API = process.env.NUANCE_API_URL ?? "https://api.nuancelabs.ai";
+const API_KEY = process.env.NUANCE_API_KEY;
+
+if (!API_KEY) {
+  console.warn("NUANCE_API_KEY is missing. The pages still load, but Sonia cannot start a call.");
+}
+
+/** The caller's address. A host proxy sends it in a header. */
+function clientAddress(req: IncomingMessage): string {
+  const forwarded = String(req.headers["x-forwarded-for"] ?? "").split(",")[0].trim();
+  return forwarded || req.socket.remoteAddress || "unknown";
+}
+
+/** The site is public, so each caller gets a small number of calls a minute. */
+const LIMITS: Record<string, number> = {
+  "/api/chat": 30,
+  "/api/match": 20,
+  "/api/nuance-token": 10,
+  "/api/voice": 60,
+  "/api/tools": 60,
+};
+const hits = new Map<string, { count: number; reset: number }>();
+
+function tooMany(req: IncomingMessage, limit: number): boolean {
+  const key = `${clientAddress(req)} ${limit}`;
+  const now = Date.now();
+  if (hits.size > 5000) hits.clear();
+  const row = hits.get(key);
+  if (!row || now > row.reset) {
+    hits.set(key, { count: 1, reset: now + 60_000 });
+    return false;
+  }
+  row.count += 1;
+  return row.count > limit;
+}
+
+/** Add Secure to the HQ cookie when the site runs on HTTPS. */
+function secureFlag(req: IncomingMessage): string {
+  const proto = String(req.headers["x-forwarded-proto"] ?? "").split(",")[0].trim();
+  return proto === "https" ? "; Secure" : "";
+}
+
+const PUBLIC_DIR = join(process.cwd(), "public");
+
+const STATIC: Record<string, [string, string]> = {
+  "/": ["site.html", "text/html; charset=utf-8"],
+  "/live": ["index.html", "text/html; charset=utf-8"],
+  "/app.js": ["app.js", "text/javascript; charset=utf-8"],
+  "/free": ["free.html", "text/html; charset=utf-8"],
+  "/free.js": ["free.js", "text/javascript; charset=utf-8"],
+  "/face": ["face.html", "text/html; charset=utf-8"],
+  "/face.js": ["face.js", "text/javascript; charset=utf-8"],
+  "/session.js": ["session.js", "text/javascript; charset=utf-8"],
+  "/hero.jpg": ["hero.jpg", "image/jpeg"],
+
+  "/about": ["about.html", "text/html; charset=utf-8"],
+  "/experience": ["experience.html", "text/html; charset=utf-8"],
+  "/fit": ["fit.html", "text/html; charset=utf-8"],
+  "/contact": ["contact.html", "text/html; charset=utf-8"],
+  "/sonia": ["face.html", "text/html; charset=utf-8"],
+  "/jg.css": ["jg.css", "text/css; charset=utf-8"],
+  "/img/hero.jpg": ["img/hero.jpg", "image/jpeg"],
+  "/img/warehouse.jpg": ["img/warehouse.jpg", "image/jpeg"],
+  "/img/framing.jpg": ["img/framing.jpg", "image/jpeg"],
+  "/img/workstation.jpg": ["img/workstation.jpg", "image/jpeg"],
+  "/img/office.jpg": ["img/office.jpg", "image/jpeg"],
+  "/img/waterjet.jpg": ["img/waterjet.jpg", "image/jpeg"],
+  "/theme.css": ["theme.css", "text/css; charset=utf-8"],
+  "/theme.js": ["theme.js", "text/javascript; charset=utf-8"],
+};
+
+let conversationId: number | null = null;
+
+/** The private HQ page and its data need a passcode session. */
+function hqSession(req: IncomingMessage): string | undefined {
+  return sessionFromCookie(req.headers.cookie);
+}
+
+function requireHq(req: IncomingMessage, res: ServerResponse): boolean {
+  if (sessionValid(hqSession(req))) return true;
+  sendJson(res, 401, { error: { message: "Locked. Enter the passcode." } });
+  return false;
+}
+
+function sendJson(res: ServerResponse, status: number, body: unknown): void {
+  res.writeHead(status, { "Content-Type": "application/json; charset=utf-8" });
+  res.end(JSON.stringify(body));
+}
+
+async function readJson(req: IncomingMessage): Promise<Record<string, unknown>> {
+  const chunks: Buffer[] = [];
+  let size = 0;
+  for await (const chunk of req) {
+    size += (chunk as Buffer).length;
+    if (size > 1_000_000) throw new Error("body too large");
+    chunks.push(chunk as Buffer);
+  }
+  if (!chunks.length) return {};
+  return JSON.parse(Buffer.concat(chunks).toString("utf8")) as Record<string, unknown>;
+}
+
+/** Asks Nuance for a single-use session token that carries the prompt and tools. */
+async function mintToken(camera: boolean): Promise<{ token: string; warnings: unknown }> {
+  const profile = loadProfile();
+  console.log(`mint token, camera ${camera ? "on" : "off"}`);
+
+  const body = {
+    interface: "nuance_live",
+    personality: {
+      persona_id: profile.persona_id,
+      system_prompt: systemPrompt(profile),
+    },
+    interface_setup: {
+      delegation: {
+        type: "responses",
+        responses: {
+          model: "default",
+          instructions: delegationInstructions(profile),
+          tools: toolDefs,
+          reasoning: { effort: "low" },
+        },
+      },
+      runtime_tools: { end_call: true, call_time: true },
+      // true: the persona looks at the caller's camera (a phone camera works).
+      video: { input: { camera } },
+    },
+    end_user_id: "owner",
+  };
+
+  const response = await fetch(`${NUANCE_API}/session-tokens`, {
+    method: "POST",
+    headers: {
+      Authorization: `Bearer ${API_KEY}`,
+      "Content-Type": "application/json",
+    },
+    body: JSON.stringify(body),
+  });
+
+  if (!response.ok) {
+    const text = await response.text();
+    let detail = `Nuance answered ${response.status}: ${text}`;
+    let code = "";
+    let renewsAt = "";
+    try {
+      const parsed = JSON.parse(text) as { detail?: string; code?: string; renews_at?: string };
+      detail = parsed.detail ?? detail;
+      code = parsed.code ?? "";
+      renewsAt = parsed.renews_at ?? "";
+    } catch {
+      // Not JSON: keep the plain text.
+    }
+    // Keep the status and the reason, so the page can say what to do.
+    const error = new Error(detail) as Error & { status: number; code: string; renewsAt: string };
+    error.status = response.status;
+    error.code = code;
+    error.renewsAt = renewsAt;
+    throw error;
+  }
+
+  const data = (await response.json()) as { token: string; warnings?: unknown };
+  if (Array.isArray(data.warnings) && data.warnings.length) {
+    console.warn("Token warnings:", JSON.stringify(data.warnings));
+  }
+  return { token: data.token, warnings: data.warnings ?? [] };
+}
+
+const server = createServer(async (req, res) => {
+  const url = new URL(req.url ?? "/", `http://${HOST}:${PORT}`);
+
+  try {
+    const limit = LIMITS[url.pathname];
+    if (req.method === "POST" && limit && tooMany(req, limit)) {
+      sendJson(res, 429, { error: { message: "Too many requests. Wait a minute and try again." } });
+      return;
+    }
+
+    if (req.method === "POST" && url.pathname === "/api/nuance-token") {
+      if (!API_KEY) {
+        sendJson(res, 503, { error: { message: "Sonia is not set up on this server: the Nuance key is missing." } });
+        return;
+      }
+      const camera = url.searchParams.get("camera") !== "0";
+      const { token, warnings } = await mintToken(camera);
+      conversationId = startConversation("web");
+      logMessage(conversationId, "assistant", "conversation started");
+      sendJson(res, 200, { token, warnings });
+      return;
+    }
+
+    if (req.method === "POST" && url.pathname === "/api/tools") {
+      const body = await readJson(req);
+      const name = typeof body.name === "string" ? body.name : "";
+      const args = (body.arguments ?? {}) as Record<string, unknown>;
+      if (!name) {
+        sendJson(res, 400, { error: { message: "name is required" } });
+        return;
+      }
+      const result = runTool(name, args, conversationId);
+      console.log(`tool ${name} ->`, JSON.stringify(result).slice(0, 300));
+      sendJson(res, 200, result);
+      return;
+    }
+
+    if (req.method === "POST" && url.pathname === "/api/chat") {
+      const body = await readJson(req);
+      const raw = Array.isArray(body.messages) ? body.messages : [];
+      const history = raw
+        .slice(-12)
+        .map((item: { role?: string; content?: unknown }) => ({
+          role: item?.role === "assistant" ? ("assistant" as const) : ("user" as const),
+          content: String(item?.content ?? ""),
+        }))
+        .filter((turn) => turn.content.trim());
+
+      if (!history.length) {
+        sendJson(res, 400, { error: { message: "messages is empty" } });
+        return;
+      }
+
+      if (conversationId === null) conversationId = startConversation("free");
+      logMessage(conversationId, "user", history[history.length - 1].content);
+      const { reply, used } = await answer(history, conversationId);
+      console.log(`free chat: tools ${used.length ? used.join(", ") : "none"}`);
+      sendJson(res, 200, { reply, conversation_id: conversationId });
+      return;
+    }
+
+    if (req.method === "POST" && url.pathname === "/api/match") {
+      const body = await readJson(req);
+      const job = String(body.job ?? "").trim();
+      if (job.length < 80) {
+        sendJson(res, 400, { error: { message: "Paste a little more of the job ad." } });
+        return;
+      }
+      const result = await matchJob(job);
+      console.log(`match: score ${result.score}, ${result.verdict}`);
+      sendJson(res, 200, result);
+      return;
+    }
+
+    if (req.method === "POST" && url.pathname === "/api/simli-token") {
+      const token = await simliToken();
+      sendJson(res, 200, { session_token: token });
+      return;
+    }
+
+    if (req.method === "POST" && url.pathname === "/api/voice") {
+      const body = await readJson(req);
+      const text = String(body.text ?? "").trim().slice(0, 1200);
+      if (!text) {
+        sendJson(res, 400, { error: { message: "text is empty" } });
+        return;
+      }
+      const audio = await speak(text);
+      res
+        .writeHead(200, {
+          "Content-Type": "application/octet-stream",
+          "Content-Length": String(audio.length),
+          "Cache-Control": "no-store",
+        })
+        .end(audio);
+      return;
+    }
+
+    if (req.method === "GET" && url.pathname === "/hq") {
+      const page = await readFile(join(PUBLIC_DIR, "hq.html"));
+      res.writeHead(200, { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "no-store" }).end(page);
+      return;
+    }
+
+    if (req.method === "GET" && url.pathname === "/admin") {
+      res.writeHead(302, { Location: "/hq" }).end();
+      return;
+    }
+
+    if (req.method === "POST" && url.pathname === "/api/hq/login") {
+      const address = clientAddress(req);
+      if (!passcodeIsSet()) {
+        sendJson(res, 503, { error: { message: "No passcode is set. Put HQ_PASSCODE in .env, then start the server again." } });
+        return;
+      }
+      if (!loginAllowed(address)) {
+        sendJson(res, 429, { error: { message: "Too many tries. Wait ten minutes, then try again." } });
+        return;
+      }
+      const body = await readJson(req);
+      const code = String(body.passcode ?? "");
+      if (!checkPasscode(code)) {
+        recordFail(address);
+        sendJson(res, 401, { error: { message: "That passcode is not right." } });
+        return;
+      }
+      const token = newSession();
+      res
+        .writeHead(200, {
+          "Content-Type": "application/json; charset=utf-8",
+          "Set-Cookie": `hq_session=${token}; HttpOnly; SameSite=Strict; Path=/${secureFlag(req)}; Max-Age=43200`,
+        })
+        .end(JSON.stringify({ ok: true }));
+      return;
+    }
+
+    if (req.method === "POST" && url.pathname === "/api/hq/logout") {
+      dropSession(hqSession(req));
+      res
+        .writeHead(200, {
+          "Content-Type": "application/json; charset=utf-8",
+          "Set-Cookie": `hq_session=; HttpOnly; SameSite=Strict; Path=/${secureFlag(req)}; Max-Age=0`,
+        })
+        .end(JSON.stringify({ ok: true }));
+      return;
+    }
+
+    if (req.method === "GET" && url.pathname === "/api/hq/inbox") {
+      if (!requireHq(req, res)) return;
+      sendJson(res, 200, inbox());
+      return;
+    }
+
+    if (req.method === "GET" && url.pathname === "/api/hq/lists") {
+      if (!requireHq(req, res)) return;
+      sendJson(res, 200, lists());
+      return;
+    }
+
+    if (req.method === "GET" && url.pathname === "/api/hq/conversation") {
+      if (!requireHq(req, res)) return;
+      const id = Number(url.searchParams.get("id") ?? "0");
+      if (!Number.isInteger(id) || id <= 0) {
+        sendJson(res, 400, { error: { message: "id is required" } });
+        return;
+      }
+      const found = conversation(id);
+      if (!found) {
+        sendJson(res, 404, { error: { message: "No conversation with that id." } });
+        return;
+      }
+      sendJson(res, 200, found);
+      return;
+    }
+
+    if (req.method === "POST" && url.pathname === "/api/hq/read") {
+      if (!requireHq(req, res)) return;
+      const body = await readJson(req);
+      const id = Number(body.id ?? 0);
+      if (Number.isInteger(id) && id > 0) markRead(id);
+      sendJson(res, 200, { ok: true });
+      return;
+    }
+
+    if (req.method === "GET" && url.pathname === "/api/state") {
+      if (!requireHq(req, res)) return;
+      const profile = loadProfile();
+      sendJson(res, 200, {
+        assistant_name: profile.assistant_name,
+        owner_name: profile.owner.name,
+        timezone: profile.rules.timezone,
+        ...snapshot(),
+      });
+      return;
+    }
+
+    if (req.method === "GET" && url.pathname === "/api/health") {
+      sendJson(res, 200, { ok: true });
+      return;
+    }
+
+    if (req.method === "GET" && url.pathname === "/resume.pdf") {
+      const pdf = buildResumePdf();
+      res
+        .writeHead(200, {
+          "Content-Type": "application/pdf",
+          "Content-Length": String(pdf.length),
+          "Content-Disposition": 'inline; filename="Jorden-Grose-Resume.pdf"',
+          "Cache-Control": "public, max-age=3600",
+        })
+        .end(Buffer.from(pdf));
+      return;
+    }
+
+    if (req.method === "GET" && url.pathname === "/resume-print") {
+      res.writeHead(200, { "Content-Type": "text/html; charset=utf-8" }).end(renderResumePrint());
+      return;
+    }
+
+    // The dark viewer keeps its shell, but the resume text inside it comes from resume-data.ts.
+    if (req.method === "GET" && url.pathname === "/resume") {
+      const page = await readFile(join(PUBLIC_DIR, "resume.html"), "utf8");
+      const html = page
+        .replace("<!--SUMMARY-->", renderSummary())
+        .replace("<!--WORK_HISTORY-->", renderWorkRows())
+        .replace("<!--SKILLS-->", renderSkills())
+        .replace("<!--TRAINING-->", renderTraining());
+      res.writeHead(200, { "Content-Type": "text/html; charset=utf-8" }).end(html);
+      return;
+    }
+
+    if (req.method === "GET" && url.pathname === "/robots.txt") {
+      res.writeHead(200, { "Content-Type": "text/plain; charset=utf-8" });
+      res.end("User-agent: *\nAllow: /\nDisallow: /hq\nDisallow: /admin\n");
+      return;
+    }
+
+    const file = STATIC[url.pathname];
+    if (req.method === "GET" && file) {
+      const body = await readFile(join(PUBLIC_DIR, file[0]));
+      res.writeHead(200, { "Content-Type": file[1] }).end(body);
+      return;
+    }
+
+    res.writeHead(404, { "Content-Type": "text/plain" }).end("Not found");
+  } catch (error) {
+    console.error(error);
+    const known = error as Error & { status?: number; code?: string; renewsAt?: string };
+    sendJson(res, known.status ?? 502, {
+      error: {
+        message: String(known.message ?? error),
+        code: known.code ?? null,
+        renews_at: known.renewsAt ?? null,
+      },
+    });
+  }
+});
+
+server.listen(PORT, HOST, () => {
+  console.log(`Receptionist ready on ${HOST}:${PORT}`);
+  console.log(`Sonia HQ (private): /hq`);
+  if (!passcodeIsSet()) console.warn("HQ_PASSCODE is missing. The HQ page stays locked.");
+  if (!alertsReady()) console.warn("Email alerts are off. Set RESEND_API_KEY and ALERT_TO.");
+});
+
+// A host stops the app with SIGTERM. Close the server and the database file cleanly.
+for (const signal of ["SIGTERM", "SIGINT"] as const) {
+  process.on(signal, () => {
+    console.log(`${signal}: closing.`);
+    server.close(() => {
+      closeDb();
+      process.exit(0);
+    });
+  });
+}

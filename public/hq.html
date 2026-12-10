@@ -1,0 +1,873 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="robots" content="noindex, nofollow" />
+    <title>Sonia HQ — inbox</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Playfair+Display:wght@400;500;600;700&display=swap"
+      rel="stylesheet"
+    />
+    <style>
+      :root {
+        --bg: #101010;
+        --bg-2: #171615;
+        --surface: #22201e;
+        --card: #292623;
+        --copper: #e99a50;
+        --copper-light: #ffc184;
+        --text: #f4ede3;
+        --muted: #b8b1a8;
+        --line: #514238;
+        --line-soft: rgba(81, 66, 56, 0.55);
+        --green: #65d879;
+        --serif: "Playfair Display", Georgia, serif;
+        --sans: "Inter", system-ui, -apple-system, "Segoe UI", sans-serif;
+        --r: 12px;
+      }
+      * { box-sizing: border-box; }
+      html, body { height: 100%; }
+      body {
+        margin: 0;
+        background: radial-gradient(1200px 600px at 80% -10%, rgba(233, 154, 80, 0.12), transparent 60%), var(--bg);
+        color: var(--text);
+        font: 14px/1.55 var(--sans);
+      }
+      a { color: var(--copper-light); }
+      button { font: inherit; cursor: pointer; }
+      [hidden] { display: none !important; }
+
+      /* passcode gate */
+      #gate {
+        min-height: 100vh;
+        display: grid;
+        place-items: center;
+        padding: 24px;
+      }
+      .gate-card {
+        width: 100%;
+        max-width: 400px;
+        background: linear-gradient(180deg, var(--card), var(--surface));
+        border: 1px solid var(--line);
+        border-radius: 18px;
+        padding: 32px 30px 26px;
+        box-shadow: 0 40px 90px -40px rgba(0, 0, 0, 0.9);
+      }
+      .mark {
+        width: 46px;
+        height: 46px;
+        display: grid;
+        place-items: center;
+        border-radius: 11px;
+        background: linear-gradient(145deg, var(--copper-light), var(--copper));
+        color: #1b0e05;
+        font-weight: 700;
+        letter-spacing: 0.02em;
+        font-size: 15px;
+      }
+      .gate-card h1 {
+        font: 600 30px/1.1 var(--serif);
+        margin: 20px 0 6px;
+      }
+      .gate-card p { color: var(--muted); margin: 0 0 22px; }
+      .field { display: grid; gap: 8px; margin-bottom: 14px; }
+      .field label { font-size: 12px; letter-spacing: 0.12em; text-transform: uppercase; color: var(--muted); }
+      .field input {
+        width: 100%;
+        padding: 12px 14px;
+        border-radius: 10px;
+        border: 1px solid var(--line);
+        background: #141312;
+        color: var(--text);
+        font: inherit;
+        letter-spacing: 0.06em;
+      }
+      .field input:focus { outline: none; border-color: var(--copper); box-shadow: 0 0 0 3px rgba(233, 154, 80, 0.18); }
+      .btn {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        border-radius: 10px;
+        border: 1px solid transparent;
+        padding: 10px 16px;
+        font-weight: 500;
+        background: var(--card);
+        color: var(--text);
+        text-decoration: none;
+      }
+      .btn:hover { border-color: var(--line); }
+      .btn-solid { background: linear-gradient(140deg, var(--copper-light), var(--copper)); color: #1b0e05; font-weight: 600; }
+      .btn-solid:hover { filter: brightness(1.05); border-color: transparent; }
+      .btn-wide { width: 100%; justify-content: center; padding: 12px 16px; }
+      .error { color: #ff9a8a; font-size: 13px; min-height: 18px; margin: 10px 0 0; }
+      .fine { color: var(--muted); font-size: 12px; margin-top: 18px; }
+
+      /* shell */
+      .top {
+        display: flex;
+        align-items: center;
+        gap: 18px;
+        padding: 14px 22px;
+        border-bottom: 1px solid var(--line-soft);
+        background: rgba(16, 16, 16, 0.85);
+        position: sticky;
+        top: 0;
+        z-index: 5;
+        backdrop-filter: blur(8px);
+      }
+      .brand { display: flex; align-items: center; gap: 12px; }
+      .brand .names { line-height: 1.15; }
+      .brand strong { display: block; font: 600 17px/1.1 var(--serif); letter-spacing: 0.01em; }
+      .brand span { color: var(--muted); font-size: 12px; letter-spacing: 0.08em; text-transform: uppercase; }
+      .top-actions { margin-left: auto; display: flex; gap: 8px; align-items: center; }
+
+      /* view tabs */
+      .tabs {
+        display: flex;
+        gap: 6px;
+        padding: 10px 22px;
+        border-bottom: 1px solid var(--line-soft);
+        overflow-x: auto;
+        scrollbar-width: none;
+      }
+      .tabs::-webkit-scrollbar { display: none; }
+      .tab {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        border: 1px solid transparent;
+        background: transparent;
+        color: var(--muted);
+        border-radius: 9px;
+        padding: 7px 12px;
+        font-size: 13.5px;
+        white-space: nowrap;
+      }
+      .tab b {
+        font-size: 11.5px;
+        font-weight: 600;
+        color: var(--copper-light);
+        background: rgba(233, 154, 80, 0.12);
+        border-radius: 999px;
+        padding: 1px 7px;
+      }
+      .tab:hover { background: rgba(233, 154, 80, 0.07); color: var(--text); }
+      .tab[aria-selected="true"] { background: var(--card); border-color: var(--line); color: var(--text); }
+
+      /* the tables behind leads, bookings and messages */
+      .board { padding: 26px; }
+      .board-head { margin-bottom: 18px; }
+      .board-head h2 { font: 600 26px/1.2 var(--serif); margin: 0 0 4px; }
+      .board-head p { color: var(--muted); margin: 0; }
+      .board-body { overflow-x: auto; }
+      table { width: 100%; border-collapse: collapse; font-size: 13.5px; }
+      th {
+        text-align: left;
+        font-size: 11px;
+        letter-spacing: 0.12em;
+        text-transform: uppercase;
+        color: var(--muted);
+        font-weight: 500;
+        padding: 0 12px 10px;
+        border-bottom: 1px solid var(--line);
+        white-space: nowrap;
+      }
+      td { padding: 12px; border-bottom: 1px solid var(--line-soft); vertical-align: top; }
+      tbody tr:hover { background: rgba(233, 154, 80, 0.05); }
+      td.nowrap { white-space: nowrap; color: var(--copper-light); }
+      td.dim { color: var(--muted); }
+      .stage-pill {
+        display: inline-block;
+        font-size: 11px;
+        letter-spacing: 0.06em;
+        text-transform: uppercase;
+        border: 1px solid var(--line);
+        border-radius: 999px;
+        padding: 2px 8px;
+        color: var(--muted);
+      }
+      .stage-pill.hot { color: var(--copper-light); border-color: rgba(233, 154, 80, 0.5); }
+      .board-empty { color: var(--muted); padding: 26px 0; }
+      /* On a narrow screen the main columns stay; the extras fold away. */
+      @media (max-width: 760px) {
+        .col-quiet { display: none; }
+        .board { padding: 18px; }
+        table { font-size: 13px; }
+        td, th { padding-left: 8px; padding-right: 8px; }
+      }
+
+      .shell { display: grid; grid-template-columns: 356px minmax(0, 1fr); min-height: calc(100vh - 75px); }
+      /* Long lines must clip, not stretch the column. */
+      .shell > *, .item, .item .who, .search input { min-width: 0; }
+
+      /* list pane */
+      .list {
+        border-right: 1px solid var(--line-soft);
+        display: flex;
+        flex-direction: column;
+        min-height: 0;
+        background: linear-gradient(180deg, rgba(34, 32, 30, 0.55), rgba(16, 16, 16, 0.2));
+      }
+      .list-head {
+        display: flex;
+        align-items: baseline;
+        justify-content: space-between;
+        padding: 20px 20px 10px;
+      }
+      .list-head h2 { font: 600 22px/1.1 var(--serif); margin: 0; }
+      .new-badge { font-size: 12px; color: var(--copper-light); }
+      .filters { display: flex; gap: 6px; padding: 0 20px 10px; flex-wrap: wrap; }
+      .chip {
+        border: 1px solid var(--line);
+        background: transparent;
+        color: var(--muted);
+        border-radius: 999px;
+        padding: 5px 12px;
+        font-size: 12px;
+      }
+      .chip[aria-pressed="true"] { background: var(--copper); border-color: var(--copper); color: #1b0e05; font-weight: 600; }
+      .search { padding: 0 20px 12px; }
+      .search input {
+        width: 100%;
+        padding: 9px 12px;
+        border-radius: 9px;
+        border: 1px solid var(--line);
+        background: #141312;
+        color: var(--text);
+        font: inherit;
+      }
+      .search input:focus { outline: none; border-color: var(--copper); }
+      .conversations { overflow-y: auto; padding: 0 10px 20px; }
+
+      .item {
+        width: 100%;
+        text-align: left;
+        display: block;
+        border: 1px solid transparent;
+        border-radius: 10px;
+        background: transparent;
+        color: inherit;
+        padding: 12px 12px;
+        margin-bottom: 4px;
+      }
+      .item:hover { background: rgba(233, 154, 80, 0.06); border-color: var(--line-soft); }
+      .item[aria-current="true"] { background: rgba(233, 154, 80, 0.11); border-color: var(--line); }
+      .item-top { display: flex; align-items: center; gap: 8px; }
+      .dot { width: 7px; height: 7px; border-radius: 50%; background: var(--copper); flex: none; }
+      .item .who {
+        font-weight: 600;
+        font-size: 13.5px;
+        flex: 1;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+      }
+      .item .when { font-size: 11px; color: var(--muted); flex: none; }
+      .item .preview {
+        color: var(--muted);
+        font-size: 12.5px;
+        margin: 3px 0 0 15px;
+        display: -webkit-box;
+        -webkit-line-clamp: 2;
+        -webkit-box-orient: vertical;
+        overflow: hidden;
+      }
+      .item .tags { margin: 6px 0 0 15px; display: flex; gap: 6px; flex-wrap: wrap; }
+      .tag {
+        font-size: 10.5px;
+        letter-spacing: 0.06em;
+        text-transform: uppercase;
+        color: var(--muted);
+        border: 1px solid var(--line-soft);
+        border-radius: 999px;
+        padding: 2px 7px;
+      }
+      .tag.copper { color: var(--copper-light); border-color: rgba(233, 154, 80, 0.4); }
+      .list-empty { color: var(--muted); padding: 18px 20px; }
+
+      /* detail pane */
+      .detail { min-width: 0; display: flex; flex-direction: column; }
+      .placeholder {
+        flex: 1;
+        display: grid;
+        place-items: center;
+        text-align: center;
+        padding: 60px 24px;
+      }
+      .placeholder h3 { font: 500 30px/1.2 var(--serif); margin: 14px 0 8px; }
+      .placeholder p { color: var(--muted); max-width: 42ch; margin: 0 auto; }
+      .placeholder .mark { margin: 0 auto; }
+
+      .detail-head {
+        padding: 22px 26px 14px;
+        border-bottom: 1px solid var(--line-soft);
+      }
+      .detail-head .kicker {
+        font-size: 11px;
+        letter-spacing: 0.14em;
+        text-transform: uppercase;
+        color: var(--copper);
+        margin-bottom: 6px;
+      }
+      .detail-head h2 { font: 600 26px/1.2 var(--serif); margin: 0 0 6px; }
+      .detail-head .meta { color: var(--muted); font-size: 13px; }
+      .captured { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 14px; }
+      .captured .tag { font-size: 11px; padding: 4px 10px; text-transform: none; letter-spacing: 0.02em; }
+      .captured .tag.copper { background: rgba(233, 154, 80, 0.1); }
+
+      .transcript { padding: 22px 26px 40px; overflow-y: auto; display: grid; gap: 14px; align-content: start; }
+      .line { max-width: 76ch; }
+      .line .speaker {
+        font-size: 11px;
+        letter-spacing: 0.12em;
+        text-transform: uppercase;
+        color: var(--muted);
+        margin-bottom: 6px;
+      }
+      .bubble {
+        border: 1px solid var(--line-soft);
+        background: var(--surface);
+        border-radius: 12px;
+        padding: 12px 15px;
+        white-space: pre-wrap;
+        overflow-wrap: anywhere;
+      }
+      .line.user .bubble { background: #1b1917; border-color: var(--line); }
+      .line.assistant .bubble { border-left: 2px solid rgba(233, 154, 80, 0.6); }
+      .line .stamp { color: var(--muted); font-size: 11px; margin-top: 5px; }
+      .no-lines { color: var(--muted); }
+
+      .loading { color: var(--muted); padding: 26px; }
+
+      @media (max-width: 980px) {
+        .shell { grid-template-columns: 1fr; }
+        .list { border-right: 0; border-bottom: 1px solid var(--line-soft); max-height: 46vh; }
+        .top { flex-wrap: wrap; gap: 10px; }
+        .top-stats { margin-left: 0; }
+        .top-actions { margin-left: auto; }
+        .transcript, .detail-head { padding-left: 18px; padding-right: 18px; }
+      }
+      @media (max-width: 560px) {
+        .top-actions .hide-sm { display: none; }
+        .top-stats { gap: 14px; }
+      }
+    </style>
+  </head>
+  <body>
+    <div id="gate">
+      <form class="gate-card" id="login-form" autocomplete="off">
+        <div class="mark">JG</div>
+        <h1>Sonia HQ</h1>
+        <p>Your private receptionist inbox. Enter the passcode to see who spoke with Sonia.</p>
+        <div class="field">
+          <label for="passcode">Passcode</label>
+          <input id="passcode" name="passcode" type="password" autocomplete="current-password" required autofocus />
+        </div>
+        <button class="btn btn-solid btn-wide" type="submit" id="login-button">Open the inbox</button>
+        <p class="error" id="login-error" role="alert"></p>
+        <p class="fine">The passcode is the <code>HQ_PASSCODE</code> line in your <code>.env</code> file. This page works only on this computer.</p>
+      </form>
+    </div>
+
+    <div id="app" hidden>
+      <header class="top">
+        <div class="brand">
+          <div class="mark">JG</div>
+          <div class="names">
+            <strong>Sonia HQ</strong>
+            <span>Receptionist inbox</span>
+          </div>
+        </div>
+
+        <div class="top-actions">
+          <button class="btn hide-sm" id="refresh" type="button">Refresh</button>
+          <a class="btn hide-sm" href="/" target="_blank" rel="noreferrer">Open site</a>
+          <button class="btn" id="logout" type="button">Lock</button>
+        </div>
+      </header>
+
+      <nav class="tabs" role="tablist" aria-label="HQ views">
+        <button class="tab" role="tab" type="button" data-view="inbox" aria-selected="true">Inbox <b id="tab-inbox">0</b></button>
+        <button class="tab" role="tab" type="button" data-view="leads" aria-selected="false">Leads <b id="tab-leads">0</b></button>
+        <button class="tab" role="tab" type="button" data-view="bookings" aria-selected="false">Bookings <b id="tab-bookings">0</b></button>
+        <button class="tab" role="tab" type="button" data-view="messages" aria-selected="false">Messages <b id="tab-messages">0</b></button>
+      </nav>
+
+      <div class="shell" id="shell">
+        <aside class="list">
+          <div class="list-head">
+            <h2>Inbox</h2>
+            <span class="new-badge" id="unread"></span>
+          </div>
+          <div class="filters" role="group" aria-label="Filter conversations">
+            <button class="chip" type="button" data-filter="all" aria-pressed="true">All</button>
+            <button class="chip" type="button" data-filter="voice" aria-pressed="false">Voice</button>
+            <button class="chip" type="button" data-filter="text" aria-pressed="false">Text</button>
+            <button class="chip" type="button" data-filter="unread" aria-pressed="false">Unread</button>
+          </div>
+          <div class="search">
+            <input id="search" type="search" placeholder="Search a name or a word" aria-label="Search conversations" />
+          </div>
+          <div class="conversations" id="conversations"></div>
+        </aside>
+
+        <section class="detail" id="detail">
+          <div class="placeholder" id="placeholder">
+            <div>
+              <div class="mark">JG</div>
+              <h3>Your receptionist's inbox.</h3>
+              <p>Every call and chat with Sonia lands here. Pick one on the left to read what was said, and what she saved, booked or passed on.</p>
+            </div>
+          </div>
+          <div id="conversation-view" hidden>
+            <div class="detail-head">
+              <div class="kicker" id="detail-kicker"></div>
+              <h2 id="detail-title"></h2>
+              <div class="meta" id="detail-meta"></div>
+              <div class="captured" id="detail-captured"></div>
+            </div>
+            <div class="transcript" id="transcript"></div>
+          </div>
+        </section>
+      </div>
+
+      <section class="board" id="board" hidden>
+        <div class="board-head">
+          <div class="kicker" id="board-kicker"></div>
+          <h2 id="board-title"></h2>
+          <p id="board-note"></p>
+        </div>
+        <div class="board-body" id="board-body"></div>
+      </section>
+    </div>
+
+    <script type="module">
+      const gate = document.querySelector("#gate");
+      const app = document.querySelector("#app");
+      const loginForm = document.querySelector("#login-form");
+      const passcode = document.querySelector("#passcode");
+      const loginError = document.querySelector("#login-error");
+      const loginButton = document.querySelector("#login-button");
+      const listElement = document.querySelector("#conversations");
+      const unreadElement = document.querySelector("#unread");
+      const searchInput = document.querySelector("#search");
+      const placeholder = document.querySelector("#placeholder");
+      const view = document.querySelector("#conversation-view");
+      const detailKicker = document.querySelector("#detail-kicker");
+      const detailTitle = document.querySelector("#detail-title");
+      const detailMeta = document.querySelector("#detail-meta");
+      const detailCaptured = document.querySelector("#detail-captured");
+      const transcript = document.querySelector("#transcript");
+      const shell = document.querySelector("#shell");
+      const board = document.querySelector("#board");
+      const boardKicker = document.querySelector("#board-kicker");
+      const boardTitle = document.querySelector("#board-title");
+      const boardNote = document.querySelector("#board-note");
+      const boardBody = document.querySelector("#board-body");
+
+      const state = {
+        conversations: [],
+        filter: "all",
+        query: "",
+        current: null,
+        poll: null,
+        view: "inbox",
+        lists: null,
+      };
+
+      const channelName = (channel) =>
+        channel === "free" ? "Text chat" : channel === "web" ? "Voice call" : channel;
+
+      const timeZone = "America/Toronto";
+
+      function shortTime(iso) {
+        const date = new Date(iso);
+        if (Number.isNaN(date.getTime())) return "";
+        const now = new Date();
+        const sameDay = date.toDateString() === now.toDateString();
+        return sameDay
+          ? date.toLocaleTimeString("en-CA", { hour: "numeric", minute: "2-digit", timeZone })
+          : date.toLocaleDateString("en-CA", { month: "short", day: "numeric", timeZone });
+      }
+
+      function stampTime(iso) {
+        const date = new Date(iso);
+        if (Number.isNaN(date.getTime())) return "";
+        return date.toLocaleTimeString("en-CA", { hour: "numeric", minute: "2-digit", timeZone });
+      }
+
+      function longTime(iso) {
+        const date = new Date(iso);
+        if (Number.isNaN(date.getTime())) return "";
+        return date.toLocaleString("en-CA", {
+          weekday: "short",
+          month: "short",
+          day: "numeric",
+          hour: "numeric",
+          minute: "2-digit",
+          timeZone,
+        });
+      }
+
+      const escapeHtml = (value) =>
+        String(value ?? "")
+          .replace(/&/g, "&amp;")
+          .replace(/</g, "&lt;")
+          .replace(/>/g, "&gt;")
+          .replace(/"/g, "&quot;");
+
+      async function api(path, options) {
+        const response = await fetch(path, options);
+        if (response.status === 401) {
+          lock();
+          throw new Error("Locked");
+        }
+        let data = {};
+        try {
+          data = await response.json();
+        } catch {
+          data = {};
+        }
+        if (!response.ok) throw new Error(data.error?.message || `The server answered ${response.status}.`);
+        return data;
+      }
+
+      function lock() {
+        if (state.poll) window.clearInterval(state.poll);
+        state.poll = null;
+        state.current = null;
+        app.hidden = true;
+        gate.hidden = false;
+        passcode.value = "";
+        passcode.focus();
+      }
+
+      function renderList() {
+        const items = state.conversations.filter((item) => {
+          if (state.filter === "unread" && !item.unread) return false;
+          if (state.filter === "voice" && item.channel === "free") return false;
+          if (state.filter === "text" && item.channel !== "free") return false;
+          if (!state.query) return true;
+          const haystack = `${item.title} ${item.preview}`.toLowerCase();
+          return haystack.includes(state.query);
+        });
+
+        if (!items.length) {
+          listElement.innerHTML = `<p class="list-empty">${
+            state.conversations.length ? "Nothing matches that filter." : "No one has spoken with Sonia yet."
+          }</p>`;
+          return;
+        }
+
+        listElement.innerHTML = items
+          .map((item) => {
+            const tags = [];
+            if (item.channel === "free") tags.push('<span class="tag">Text</span>');
+            else tags.push('<span class="tag">Voice</span>');
+            if (item.actions) tags.push(`<span class="tag copper">${item.actions} saved</span>`);
+            return `
+              <button class="item" type="button" data-id="${item.id}" aria-current="${
+                state.current === item.id ? "true" : "false"
+              }">
+                <span class="item-top">
+                  ${item.unread ? '<span class="dot"></span>' : '<span class="dot" style="background:transparent"></span>'}
+                  <span class="who">${escapeHtml(item.title)}</span>
+                  <span class="when">${escapeHtml(shortTime(item.last_at))}</span>
+                </span>
+                <span class="preview">${escapeHtml(item.preview || "No words in this one.")}</span>
+                <span class="tags">${tags.join("")}</span>
+              </button>`;
+          })
+          .join("");
+
+        listElement.querySelectorAll(".item").forEach((button) => {
+          button.addEventListener("click", () => {
+            void openConversation(Number(button.dataset.id));
+          });
+        });
+      }
+
+      function setStats(payload) {
+        document.querySelector("#tab-inbox").textContent = payload.conversations.length;
+        document.querySelector("#tab-leads").textContent = payload.counts.leads;
+        document.querySelector("#tab-bookings").textContent = payload.counts.interviews;
+        document.querySelector("#tab-messages").textContent = payload.counts.notes;
+        unreadElement.textContent = payload.unread ? `${payload.unread} new` : "All read";
+      }
+
+      const STAGE_LABEL = {
+        found: "Found",
+        contacted: "Contacted",
+        screening: "Screening",
+        interview: "Interview",
+        offer: "Offer",
+        closed: "Closed",
+      };
+
+      function table(headers, rows) {
+        if (!rows.length) {
+          return '<p class="board-empty">Nothing here yet. Sonia adds rows when she saves one.</p>';
+        }
+        return `<table>
+          <thead><tr>${headers
+            .map((head) => `<th class="${head.quiet ? "col-quiet" : ""}">${escapeHtml(head.label)}</th>`)
+            .join("")}</tr></thead>
+          <tbody>${rows.map((cells) => `<tr>${cells.join("")}</tr>`).join("")}</tbody>
+        </table>`;
+      }
+
+      function renderLeads(data) {
+        boardKicker.textContent = "What Sonia saved";
+        boardTitle.textContent = "Leads";
+        boardNote.textContent = `${data.leads.length} ${data.leads.length === 1 ? "company" : "companies"} from calls and chats.`;
+        boardBody.innerHTML = table(
+          [
+            { label: "Company" },
+            { label: "Role" },
+            { label: "Stage" },
+            { label: "Contact", quiet: true },
+            { label: "Source", quiet: true },
+            { label: "Last change", quiet: true },
+          ],
+          data.leads.map((lead) => [
+            `<td><strong>${escapeHtml(lead.company)}</strong></td>`,
+            `<td>${escapeHtml(lead.role_title)}</td>`,
+            `<td><span class="stage-pill${lead.stage === "interview" || lead.stage === "offer" ? " hot" : ""}">${escapeHtml(STAGE_LABEL[lead.stage] ?? lead.stage)}</span></td>`,
+            `<td class="dim col-quiet">${escapeHtml(lead.contact_name || lead.contact_email || "—")}</td>`,
+            `<td class="dim col-quiet">${escapeHtml(lead.source || "—")}</td>`,
+            `<td class="dim nowrap col-quiet">${escapeHtml(shortTime(lead.updated_at))}</td>`,
+          ]),
+        );
+      }
+
+      function renderBookings(data) {
+        boardKicker.textContent = "What Sonia booked";
+        boardTitle.textContent = "Bookings";
+        boardNote.textContent = `${data.bookings.length} ${data.bookings.length === 1 ? "interview" : "interviews"} in the diary.`;
+        boardBody.innerHTML = table(
+          [
+            { label: "When" },
+            { label: "Company" },
+            { label: "Role" },
+            { label: "Length", quiet: true },
+            { label: "Where", quiet: true },
+            { label: "Status" },
+          ],
+          data.bookings.map((item) => [
+            `<td class="nowrap">${escapeHtml(longTime(item.starts_at))}</td>`,
+            `<td><strong>${escapeHtml(item.company || "—")}</strong></td>`,
+            `<td>${escapeHtml(item.role_title || "—")}</td>`,
+            `<td class="dim col-quiet">${escapeHtml(item.duration_min)} min</td>`,
+            `<td class="dim col-quiet">${escapeHtml(item.location || "—")}</td>`,
+            `<td><span class="stage-pill${item.status === "confirmed" ? " hot" : ""}">${escapeHtml(item.status)}</span></td>`,
+          ]),
+        );
+      }
+
+      function renderMessages(data) {
+        boardKicker.textContent = "What callers asked for";
+        boardTitle.textContent = "Messages";
+        boardNote.textContent = "Messages and escalations that wait for you.";
+        boardBody.innerHTML = table(
+          [
+            { label: "When" },
+            { label: "Caller" },
+            { label: "Why they called" },
+            { label: "Urgency" },
+            { label: "Call back", quiet: true },
+          ],
+          data.messages.map((note) => [
+            `<td class="nowrap">${escapeHtml(shortTime(note.created_at))}</td>`,
+            `<td><strong>${escapeHtml(note.caller_name || "Unknown caller")}</strong></td>`,
+            `<td>${escapeHtml(note.reason)}</td>`,
+            `<td><span class="stage-pill${note.urgency === "high" ? " hot" : ""}">${escapeHtml(note.urgency)}</span></td>`,
+            `<td class="dim col-quiet">${escapeHtml(note.callback_when || "—")}</td>`,
+          ]),
+        );
+      }
+
+      async function showView(view) {
+        state.view = view;
+        document.querySelectorAll(".tab").forEach((tab) => {
+          tab.setAttribute("aria-selected", String(tab.dataset.view === view));
+        });
+        const isInbox = view === "inbox";
+        shell.hidden = !isInbox;
+        board.hidden = isInbox;
+        if (isInbox) return;
+
+        boardBody.innerHTML = '<p class="board-empty">Loading…</p>';
+        try {
+          if (!state.lists) state.lists = await api("/api/hq/lists");
+          const data = state.lists;
+          if (view === "leads") renderLeads(data);
+          else if (view === "bookings") renderBookings(data);
+          else renderMessages(data);
+        } catch (error) {
+          if (error.message !== "Locked") {
+            boardBody.innerHTML = `<p class="board-empty">${escapeHtml(error.message)}</p>`;
+          }
+        }
+      }
+
+      async function loadInbox(quiet = false) {
+        try {
+          const payload = await api("/api/hq/inbox");
+          state.conversations = payload.conversations;
+          setStats(payload);
+          renderList();
+          // A wide screen has room for the newest conversation beside the list.
+          if (!quiet && state.current === null && state.conversations.length && window.innerWidth > 980) {
+            void openConversation(state.conversations[0].id);
+          }
+        } catch (error) {
+          if (error.message !== "Locked") console.warn(error);
+        }
+      }
+
+      async function openConversation(id) {
+        state.current = id;
+        renderList();
+        placeholder.hidden = true;
+        view.hidden = false;
+        detailKicker.textContent = "Loading";
+        detailTitle.textContent = "";
+        detailMeta.textContent = "";
+        detailCaptured.innerHTML = "";
+        transcript.innerHTML = '<p class="loading">Opening the conversation…</p>';
+
+        try {
+          const data = await api(`/api/hq/conversation?id=${id}`);
+          const title =
+            state.conversations.find((item) => item.id === id)?.title ??
+            (data.lines.find((line) => line.role === "user")?.content?.slice(0, 80) || "A conversation");
+          detailKicker.textContent = channelName(data.channel);
+          detailTitle.textContent = title;
+          detailMeta.textContent = `${longTime(data.started_at)} · ${data.message_count} ${
+            data.message_count === 1 ? "line" : "lines"
+          }`;
+          detailCaptured.innerHTML = data.actions.length
+            ? data.actions
+                .map(
+                  (action) =>
+                    `<span class="tag copper" title="${escapeHtml(action.tool)}">${escapeHtml(
+                      action.text,
+                    )}</span>`,
+                )
+                .join("")
+            : "";
+
+          transcript.innerHTML = data.lines.length
+            ? data.lines
+                .map(
+                  (line) => `
+                <div class="line ${line.role}">
+                  <div class="speaker">${line.role === "assistant" ? "Sonia" : "Caller"}</div>
+                  <div class="bubble">${escapeHtml(line.content)}</div>
+                  <div class="stamp">${escapeHtml(stampTime(line.at))}</div>
+                </div>`,
+                )
+                .join("")
+            : '<p class="no-lines">Sonia started a session, but no words were logged.</p>';
+
+          transcript.parentElement.scrollTop = 0;
+          // On a phone the pages stack, so bring the conversation into view.
+          if (window.innerWidth <= 980) {
+            document.querySelector("#detail").scrollIntoView({ behavior: "smooth", block: "start" });
+          }
+          await fetch("/api/hq/read", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ id }),
+          });
+          const entry = state.conversations.find((item) => item.id === id);
+          if (entry) entry.unread = false;
+          unreadElement.textContent =
+            state.conversations.filter((item) => item.unread).length > 0
+              ? `${state.conversations.filter((item) => item.unread).length} new`
+              : "All read";
+          renderList();
+        } catch (error) {
+          if (error.message !== "Locked") {
+            transcript.innerHTML = `<p class="no-lines">${escapeHtml(error.message)}</p>`;
+          }
+        }
+      }
+
+      async function enter() {
+        gate.hidden = true;
+        app.hidden = false;
+        state.lists = null;
+        await showView("inbox");
+        await loadInbox();
+        if (state.poll) window.clearInterval(state.poll);
+        // A new conversation appears without a reload.
+        state.poll = window.setInterval(() => void loadInbox(true), 15000);
+      }
+
+      loginForm.addEventListener("submit", async (event) => {
+        event.preventDefault();
+        loginError.textContent = "";
+        loginButton.disabled = true;
+        try {
+          const response = await fetch("/api/hq/login", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ passcode: passcode.value }),
+          });
+          if (!response.ok) {
+            const data = await response.json().catch(() => ({}));
+            loginError.textContent = data.error?.message || "That passcode is not right.";
+            passcode.select();
+            return;
+          }
+          passcode.value = "";
+          await enter();
+        } catch {
+          loginError.textContent = "The server did not answer. Is it running?";
+        } finally {
+          loginButton.disabled = false;
+        }
+      });
+
+      document.querySelector("#logout").addEventListener("click", async () => {
+        await fetch("/api/hq/logout", { method: "POST" }).catch(() => {});
+        lock();
+      });
+
+      document.querySelector("#refresh").addEventListener("click", () => {
+        state.lists = null;
+        void loadInbox();
+        if (state.view !== "inbox") void showView(state.view);
+        else if (state.current !== null) void openConversation(state.current);
+      });
+
+      document.querySelectorAll(".tab").forEach((tab) => {
+        tab.addEventListener("click", () => void showView(tab.dataset.view));
+      });
+
+      document.querySelectorAll(".chip").forEach((chip) => {
+        chip.addEventListener("click", () => {
+          state.filter = chip.dataset.filter;
+          document.querySelectorAll(".chip").forEach((other) => {
+            other.setAttribute("aria-pressed", String(other === chip));
+          });
+          renderList();
+        });
+      });
+
+      searchInput.addEventListener("input", () => {
+        state.query = searchInput.value.trim().toLowerCase();
+        renderList();
+      });
+
+      // On load: already signed in, or show the passcode form.
+      fetch("/api/hq/inbox").then((response) => {
+        if (response.ok) void enter();
+      });
+    </script>
+  </body>
+</html>

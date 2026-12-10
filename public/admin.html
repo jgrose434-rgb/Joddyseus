@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Receptionist — admin</title>
+    <style>
+      :root { --bg:#0f1216; --panel:#171c22; --line:#262e38; --text:#e8edf3; --muted:#93a1b1; }
+      * { box-sizing: border-box; }
+      body { margin:0; background:var(--bg); color:var(--text); font:14px/1.5 system-ui, sans-serif; }
+      header { display:flex; justify-content:space-between; align-items:center; padding:14px 20px; border-bottom:1px solid var(--line); }
+      header h1 { font-size:16px; margin:0; }
+      header a { color:var(--muted); text-decoration:none; font-size:13px; }
+      main { padding:18px; max-width:1100px; margin:0 auto; display:grid; gap:18px; }
+      section { background:var(--panel); border:1px solid var(--line); border-radius:12px; padding:16px; }
+      h2 { font-size:13px; text-transform:uppercase; letter-spacing:.06em; color:var(--muted); margin:0 0 12px; }
+      table { width:100%; border-collapse:collapse; font-size:13px; }
+      th, td { text-align:left; padding:8px 10px; border-bottom:1px solid var(--line); vertical-align:top; }
+      th { color:var(--muted); font-weight:500; }
+      td.num { color:var(--muted); width:44px; }
+      .empty { color:var(--muted); }
+    </style>
+  </head>
+  <body>
+    <header>
+      <h1>Receptionist — admin</h1>
+      <a href="/">Back to the call page</a>
+    </header>
+    <main>
+      <section><h2>Interviews</h2><div id="interviews"></div></section>
+      <section><h2>Leads</h2><div id="leads"></div></section>
+      <section><h2>Messages and escalations</h2><div id="notes"></div></section>
+      <section><h2>Follow-ups</h2><div id="followups"></div></section>
+    </main>
+    <script type="module">
+      const columns = {
+        interviews: ["id", "company", "role_title", "starts_at", "duration_min", "location", "status"],
+        leads: ["id", "company", "role_title", "stage", "contact_name", "source", "updated_at"],
+        notes: ["id", "caller_name", "reason", "urgency", "callback_when", "created_at"],
+        followups: ["id", "lead_id", "due_at", "note"],
+      };
+
+      function table(rows, cols) {
+        if (!rows.length) return '<p class="empty">None yet.</p>';
+        const head = cols.map((c) => `<th>${c.replace(/_/g, " ")}</th>`).join("");
+        const body = rows
+          .map((row) => {
+            const cells = cols
+              .map((c) => {
+                const value = row[c] ?? "";
+                return `<td class="${c === "id" ? "num" : ""}">${String(value).replace(/</g, "&lt;")}</td>`;
+              })
+              .join("");
+            return `<tr>${cells}</tr>`;
+          })
+          .join("");
+        return `<table><thead><tr>${head}</tr></thead><tbody>${body}</tbody></table>`;
+      }
+
+      async function load() {
+        const state = await (await fetch("/api/state")).json();
+        for (const [key, cols] of Object.entries(columns)) {
+          document.querySelector(`#${key}`).innerHTML = table(state[key] ?? [], cols);
+        }
+      }
+
+      load();
+      setInterval(load, 5000);
+    </script>
+  </body>
+</html>

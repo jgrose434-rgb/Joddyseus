@@ -1,0 +1,14 @@
+{
+  "name": "reseptionist",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "AI receptionist: answers for you by voice and keeps your job search in order.",
+  "scripts": {
+    "start": "node --env-file-if-exists=.env src/server.ts",
+    "dev": "node --env-file-if-exists=.env --watch src/server.ts"
+  },
+  "engines": {
+    "node": ">=24"
+  }
+}

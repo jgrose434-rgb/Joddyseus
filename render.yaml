@@ -1,0 +1,36 @@
+# Render Blueprint: one web service, built from the Dockerfile, with a 1 GB disk
+# for the SQLite file. Values marked sync: false are asked for at create time.
+services:
+  - type: web
+    name: jorden-grose
+    runtime: docker
+    dockerfilePath: ./Dockerfile
+    dockerContext: .
+    plan: starter
+    region: ohio
+    healthCheckPath: /api/health
+    maxShutdownDelaySeconds: 30
+    autoDeployTrigger: commit
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: DB_PATH
+        value: /var/data/app.db
+      - key: HQ_PASSCODE
+        sync: false
+      - key: NUANCE_API_KEY
+        sync: false
+      - key: NVIDIA_API_KEY
+        sync: false
+      - key: SIMLI_API_KEY
+        sync: false
+      - key: ELEVENLABS_API_KEY
+        sync: false
+      - key: RESEND_API_KEY
+        sync: false
+      - key: ALERT_TO
+        value: jgrose434@gmail.com
+    disk:
+      name: data
+      mountPath: /var/data
+      sizeGB: 1
