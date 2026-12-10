@@ -13,7 +13,7 @@ export type ResumeJob = {
 
 export const resume = {
   name: "Jorden Grose",
-  roleLine: "Production Operator · Warehouse and Logistics · General Labour · Computer Work",
+  roleLine: "Production, Automation & Logistics Specialist",
   email: "jgrose434@gmail.com",
   contact: [
     "Brantford, Ontario, Canada",
@@ -22,51 +22,63 @@ export const resume = {
     "No visa or sponsorship needed",
   ],
   summary:
-    "Sixteen years of hands-on work in production and robotics, warehouse and logistics, and residential construction. Trained in-house on Raymond reach trucks, robotic cells and high-pressure waterjet equipment. Promoted at every job, including training new operators and covering supervisor duties. Now ready for full-time work, all shifts.",
+    "12+ years of hands-on work in automotive production and robotics, warehouse and logistics, food-grade sanitation, and construction. Doubled the N1 line from 86 to 172 parts per hour in 30 days, and helped commission the N2 robotic line. Trained in-house on Raymond reach trucks and very narrow aisle. Promoted at every job, trained new operators and covered supervisor duties. Ready now for full-time work, all shifts and weekends.",
 
   jobs: [
     {
       title: "Warehouse and Logistics Associate",
       when: "2018 – 2022",
-      where: "DHL Supply Chain, Ontario",
+      where: "DHL Supply Chain, Brantford, Ontario",
       bullets: [
-        "Advanced from case picking to replenishment, then receiving, each step in about a month.",
-        "Trained in-house on Raymond reach trucks, Pacer equipment and double pallet jacks.",
-        "Worked narrow aisle, layer picking, shipping and receiving.",
+        "Promoted within the first month from case picking to layer picking, replenishment, receiving and shipping.",
+        "Trained in-house and operated Raymond reach trucks, Pacer units and double pallet jacks in very narrow aisle racking.",
+        "Kept pick accuracy and dock-to-stock flow steady on high-volume distribution shifts.",
       ],
     },
     {
-      title: "Production and Robotics Operator",
+      title: "Overnight Kitchen and Sanitation Lead",
+      when: "2017 – 2018",
+      where: "McDonald's, Stanley Street, Brantford, Ontario",
+      bullets: [
+        "Covered three months of relief on short-staffed overnight shifts: back-of-house assembly, stock prep and breakfast changeover.",
+        "Ran deep overnight cleaning of grills, exhaust hoods, fans and prep stations to food-safety standard.",
+        "Kept stations laid out and stocked so orders stayed quick and correct through the night.",
+      ],
+    },
+    {
+      title: "Production, Maintenance and Lead Operator",
       when: "2010 – 2017",
-      where: "Hematite Manufacturing · Pavaco Products, Ontario",
+      where: "Hematite Manufacturing · Pavaco Plastics, Brantford, Ontario",
       bullets: [
-        "Ran robotic production cells and vacuum forming lines making automotive parts.",
-        "Performed robotic tooling changeovers and set the robot and machine for each new tool.",
-        "Maintained high-pressure waterjet cutters, including coil changes and diamond-tip replacement.",
-        "Operated ultrasonic welding and assembled chill press tooling.",
-        "Helped the team increase output by 86 parts per hour across two production lines.",
-        "Promoted into material handling, shipping and receiving, and training new operators; covered supervisor duties when needed.",
+        "Doubled N1 afternoon output from 86 to 172 parts per hour in 30 days by fixing sheet lathe feed, oven timing and chill press reliability.",
+        "Worked with the engineers to design and launch the N2 sister line and its robotic trimming cells.",
+        "Owned maintenance, high-pressure waterjet upkeep (coil and diamond-tip changes), ultrasonic welding and chill press tooling.",
+        "Ran the B1 and V2 carousel vacuum forming lines with heavy plastic sheet tray changes.",
+        "Trained every new operator, managed shipping and receiving, and covered shift supervisor duties.",
       ],
     },
     {
-      title: "Construction Labourer",
+      title: "Construction and Renovation Labourer",
       when: "2006 – 2010",
-      where: "Residential construction and renovations, Ontario",
+      where: "Residential and commercial construction, Hamilton and Brantford, Ontario",
       bullets: [
-        "Built and renovated homes: framing, roofing, drywall, siding, flooring and basic plumbing.",
-        "Used hand and power tools through every stage of residential construction.",
+        "Trained from age 14 in demolition, framing, roofing, metal fabrication, welding, drywall, siding, flooring and basic plumbing.",
+        "Used hand and power tools through every stage of residential and commercial work.",
       ],
     },
   ] satisfies ResumeJob[],
 
   skills: [
-    "Production and assembly",
-    "Robotic cells and machine operation",
-    "Reach truck, narrow aisle, layer picking",
-    "Shipping, receiving, material handling",
-    "High-pressure waterjet, ultrasonic welding",
+    "Production, assembly and automation",
+    "Robotic trimming cells and machine setup",
+    "Chill presses, sheet lathes, forming ovens",
+    "Carousel vacuum forming, B1 and V2 lines",
+    "Preventative maintenance and tooling changeovers",
+    "High-pressure waterjet, ultrasonic welding, metal work",
+    "Raymond reach truck, Pacer, double pallet jack",
+    "Very narrow aisle, layer picking, shipping and receiving",
+    "Food-grade sanitation",
     "Framing, roofing, drywall, siding",
-    "Hand and power tools",
     "Training new operators",
     "Computer and tech work",
   ],
@@ -75,14 +87,15 @@ export const resume = {
     { label: "Raymond reach truck", value: "trained in-house at DHL" },
     { label: "Narrow aisle and layer picking", value: "trained in-house at DHL" },
     { label: "Pacer and double pallet jack", value: "trained in-house at DHL" },
+    { label: "Food-grade sanitation", value: "overnight lead at McDonald's, 2017 to 2018" },
   ] satisfies ResumeItem[],
 
   details: [
-    { label: "Availability", value: "now, full-time, all shifts" },
+    { label: "Availability", value: "now, full-time, all shifts and weekends" },
     { label: "Pay", value: "minimum wage or higher, CAD" },
     { label: "Transport", value: "Brantford Transit / reliable local commute" },
     { label: "Since 2022", value: "family care at home, now complete" },
-    { label: "Education", value: "high school diploma or GED" },
+    { label: "Education", value: "Ontario Secondary School Diploma (OSSD) or GED" },
     { label: "Work permit", value: "can work in Canada, no visa" },
   ] satisfies ResumeItem[],
 

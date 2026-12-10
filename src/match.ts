@@ -49,8 +49,8 @@ export function requirementChecks(job: string): Check[] {
     const asked = Number(years[1]);
     checks.push({
       label: `${asked} years of experience`,
-      status: asked <= 16 ? "ok" : "warn",
-      note: asked <= 16 ? "Has 16 years of hands-on work." : "Has 16 years, which is below what this ad asks.",
+      status: asked <= 12 ? "ok" : "warn",
+      note: asked <= 12 ? "Has 12+ years of hands-on work." : "Has 12+ years, which is below what this ad asks.",
     });
   }
 
